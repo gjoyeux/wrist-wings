@@ -129,7 +129,9 @@ struct FlightView: View {
             let oldRemaining = game.remaining
             let oldHealth = game.health; let oldBase = game.baseHP; let oldRaid = game.raid != nil
             let command = pitch.command(heading: game.steeringHeading, y: game.p.y, now: ProcessInfo.processInfo.systemUptime)
+            let wasTurning = game.turnSide != 0
             game.step(dt, crownDegrees: command)
+            if !wasTurning && game.turnSide != 0 { pitch = Pitch(launching:false) }
             if game.score > record { record = game.score }
             if game.lives < oldLives || game.baseHP < oldBase { WKInterfaceDevice.current().play(.failure) }
             else if game.health < oldHealth || (!oldRaid && game.raid != nil) { WKInterfaceDevice.current().play(.notification) }

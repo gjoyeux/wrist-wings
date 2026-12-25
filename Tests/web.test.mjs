@@ -101,7 +101,7 @@ test('neutral clears the ceiling in either direction and settles level',()=>{
 });
 test('play all missions at 30 Hz using only launch, pitch, fire and bomb inputs',()=>{
  const g=new FlightGame();
- for(const drops of [[235,397,527,539],[247,449,526,538,630],[129,225,237,340,436,536,548,620]]){
+ for(const drops of [[235,397,520,531,542],[247,449,526,538,630],[129,225,237,340,436,536,548,620]]){
   g.launch();
   const pitch=new Pitch();
   for(let i=0;i<720 && g.phase==='flying';i++){
@@ -114,7 +114,7 @@ test('play all missions at 30 Hz using only launch, pitch, fire and bomb inputs'
  }
  assert.equal(g.phase,'won');
  assert.equal(g.lives,3);
- assert.equal(g.score,1300); // All 13 objectives
+ assert.equal(g.score,1375); // All 13 objectives plus one intercepted raid
  assert.equal(g.health,3);
 });
 
@@ -198,4 +198,35 @@ test('long holds and wheel bursts never bank unconsumed pitch',()=>{
   p.move(-4,0,601,held);
   assert.equal(p.target,-4);
  }
+});
+
+test('both edges trigger a single level turn and fly back in',()=>{
+ for(const side of [-1,1]){
+  const g=new FlightGame();g.launch();g.p={x:side===1?1095:25,y:60};
+  g.heading=side===1?0:Math.PI;
+  g.step(1/30,side===1?0:180);
+  assert.equal(g.turnSide,side);
+  for(let i=0;i<15;i++)g.step(1/30,side===1?180:0);
+  assert.equal(g.turnSide,0);assert.equal(g.p.y,60);
+  assert.ok(g.p.x>25&&g.p.x<1095);
+ }
+});
+test('aircraft share a cooldown and airborne bomb hits score once',()=>{
+ for(const red of [false,true]){
+  const g=new FlightGame();g.launch();g.p={x:360,y:50};g.immunity=0;
+  if(red)g.raid={p:{x:450,y:65}};
+  g.step(.01,0);assert.equal(g.shots.length,1);
+  assert.equal(g.shots[0].v.x,-85);assert.equal(g.shots[0].v.y,0);
+  const target=red?g.raid:g.rivals[0];
+  g.shots.push({p:{...target.p},v:{x:0,y:0},bomb:true,life:1});
+  g.step(.01,0);assert.equal(g.shots.length,1);assert.equal(g.score,red?75:50);
+  assert.equal(g.sparks.length,1);assert.ok(!g.shots.some(s=>s.bomb));
+  for(let i=0;i<30;i++)g.step(1/30,0);
+  assert.equal(g.sparks.length,0);assert.equal(g.score,red?75:50);
+ }
+});
+test('no shots from parked patrols, aircraft fire respects immunity',()=>{
+ const g=new FlightGame();g.launch();g.p={x:347,y:60};g.immunity=0;
+ g.step(.01,0);assert.equal(g.shots.length,0);
+ g.p={x:360,y:60};g.immunity=1;g.step(.01,0);assert.equal(g.shots.length,0);
 });

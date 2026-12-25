@@ -170,6 +170,27 @@ struct FlightGameChecks {
         precondition(abs(g.pulseX! - 145) < 1e-6 && g.baseHP == 1)
         for _ in 0..<20 { g.step(0.05,crownDegrees:8) }
         precondition(g.phase == .lost && g.lossReason == "base")
+        for side in [-1.0,1.0] {
+            g = FlightGame(); g.launch()
+            g.p = V2(x:side > 0 ? 1095 : 25,y:60)
+            g.heading = side > 0 ? 0 : .pi
+            g.step(1.0/30,crownDegrees:side > 0 ? 0 : 180)
+            precondition(g.turnSide == side)
+            for _ in 0..<15 { g.step(1.0/30,crownDegrees:side > 0 ? 180 : 0) }
+            precondition(g.turnSide == 0 && g.p.y == 60 && g.p.x > 25 && g.p.x < 1095)
+        }
+        for red in [false,true] {
+            g = FlightGame(); g.launch(); g.p = V2(x:360,y:50); g.immunity = 0
+            if red { g.raid = V2(x:450,y:65) }
+            g.step(0.01,crownDegrees:0)
+            precondition(g.shots.count == 1 && g.shots[0].v.x == -85)
+            let target = red ? g.raid! : g.rivals[0].p
+            g.shots.append(Shot(id:505,p:target,v:V2(x:0,y:0),life:1,bomb:true))
+            g.step(0.01,crownDegrees:0)
+            precondition(g.shots.count == 1 && g.score == (red ? 75 : 50) && g.sparks.count == 1)
+            for _ in 0..<30 { g.step(1.0/30,crownDegrees:0) }
+            precondition(g.sparks.isEmpty)
+        }
         print("FlightGame: campaign, terrain, upright sprite and arcade hazard checks passed")
     }
 }

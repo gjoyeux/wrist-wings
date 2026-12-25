@@ -105,15 +105,17 @@ struct FlightCanvas: View {
                 plane(c,x:rx(r.p.x),y:r.p.y,angle:angle,tint:orange)
             }
             if let raid = game.raid { plane(c,x:rx(raid.x),y:raid.y,angle:raid.y > 24 ? .pi + 0.48 : .pi,tint:.pink);box(rx(raid.x)-2,raid.y-13,4,3,.red) }
+            for s in game.sparks {
+                burst(c,x:rx(s.p.x),y:s.p.y,t:0.9-s.life)
+            }
             for shot in game.shots {
+                if shot.enemy && shot.v.y == 0 {
+                    box(rx(shot.p.x)-4,shot.p.y-2,9,4,.pink)
+                    box(rx(shot.p.x)-2,shot.p.y-1,5,2,.yellow)
+                    continue
+                }
                 box(rx(shot.p.x)-1,shot.p.y-1,shot.enemy ? 3 : shot.bomb ? 3 : 2,
                     shot.enemy ? 5 : shot.bomb ? 4 : 2,shot.enemy ? .pink : shot.bomb ? orange : .white)
-            }
-            for s in game.sparks {
-                let radius = 4+(0.45-s.life)*23
-                let x = rx(s.p.x)
-                box(x-radius,s.p.y-1,2*radius,2,orange.opacity(max(0,s.life/0.45)))
-                box(x-1,s.p.y-radius,2,2*radius,orange.opacity(max(0,s.life/0.45)))
             }
             if game.phase != .lost {
                 var aircraft = c
@@ -132,6 +134,38 @@ struct FlightCanvas: View {
             if let raid = game.raid { box(7+raid.x*mapScale,mapY-2,3,6,.red) }
             box(7+game.p.x*mapScale,mapY-1,2,6,.white)
         }
+    }
+
+    private func burst(_ context: GraphicsContext, x: Double, y: Double, t: Double) {
+        var c = context
+        func pixel(_ a:Double,_ b:Double,_ w:Double,_ h:Double,_ color:Color) {
+            let frame = CGRect(x:floor(a),y:floor(b),width:ceil(w),height:ceil(h))
+            c.fill(Path(frame),with:.color(color))
+        }
+        c.opacity = max(0,0.54*(1-t/0.9))
+        for i in 0..<4 {
+            let age = t-Double(i)*0.055
+            if age < 0 { continue }
+            let r = 3+age*7
+            let side = i%2 == 0 ? -1.0 : 1.0
+            let cx = x+side*(2+Double(i)+age*5)
+            let cy = y-age*21-Double(i)
+            pixel(cx-r,cy-r*0.6,r*2,r*1.3,Color(white:0.23))
+            pixel(cx-r*0.65,cy-r,r*1.3,r*1.8,Color(white:0.44))
+            pixel(cx-r*0.45,cy-r,r,0.4*r,Color(white:0.72))
+        }
+        guard t < 0.42 else { return }
+        c.opacity = 1-t/0.42
+        for i in 0..<9 {
+            let a = Double(i)*2.4
+            let radius = 4+t*(28+Double(i)*3)
+            let py = y+sin(a)*radius+45*t*t
+            pixel(x+cos(a)*radius,py,2,2,i%2 == 0 ? .yellow : .orange)
+        }
+        let r = 2+8*sin(t/0.42*Double.pi)
+        pixel(x-r,y-r*0.6,2*r,1.2*r,.red)
+        pixel(x-r*0.65,y-r,1.3*r,2*r,.orange)
+        pixel(x-r*0.45,y-r*0.45,0.9*r,0.9*r,.white)
     }
 
     private func plane(_ context: GraphicsContext, x: Double, y: Double, angle: Double, tint: Color) {
