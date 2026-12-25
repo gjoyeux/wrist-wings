@@ -61,9 +61,11 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 | Campaign, terrain, turret and sprite loop | Passed in CI | Passed in CI | Pending |
 | Aircraft health, landing repairs, airfield raids | Passed in CI | Passed in CI | Pending |
 | Weather cycle, bounded drift, paused weather | Passed in CI | Passed in CI | Pending |
-| UI / inputs / layout | Unsigned watchOS simulator build passed; runtime pending | DOM-stub smoke test passed in CI; live v0.4 smoke test passed | Pending |
+| UI / inputs / layout | Unsigned watchOS simulator build passed; runtime pending | DOM-stub smoke test passed in CI; live v0.4.4 campaign completed | Pending |
 
 ### Current verification (2026-12-25)
+
+- v0.4.4, commit `844a1e3`: twelve JavaScript tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation all passed in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51841182849). The deployed Chromium playthrough completed all three missions with 1,500 points; rapid alternating pitch inputs, return/refuelling, damage, life loss and restart were checked. Physical Series 10 testing and watch simulator runtime remain pending.
 
 - v0.4, commit `eab4acd`: nine JavaScript tests, project structure check, Swift core checks and unsigned watchOS simulator compilation all passed in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51832845580).
 - Live v0.4 web smoke test at 20:00 CET: take-off, redesigned biplane, fuel and ammunition counters, both health indicators, rain transition, airfield raid warning and non-fatal aircraft damage. Snow, dust, weather cycle and campaign were covered by automated checks, not a complete live playthrough. Actual watch simulator runtime and physical Series 10 testing remain pending.
