@@ -23,10 +23,10 @@ test('all levels clear, preserve score/lives and win',()=>{
 });
 test('mountain collision and turret hazard',()=>{
  const g=new FlightGame();g.phase='cleared';g.launch();assert.equal(g.level,1);
- assert.equal(terrainAt(1,320),71);g.p={x:320,y:80};g.step(.01,0);assert.equal(g.lives,2);assert.equal(g.phase,'ready');
- g.launch();g.p={x:790,y:80};g.immunity=0;
+ assert.equal(terrainAt(1,320),71);g.p={x:320,y:80};g.immunity=0;g.step(.01,0);assert.equal(g.health,2);assert.equal(g.lives,3);assert.equal(g.phase,'flying');
+ g.p={x:790,y:80};g.immunity=0;
  const t=g.hangars.find(h=>h.kind===1);t.cooldown=0;g.step(.01,0);assert.ok(g.shots.some(s=>s.enemy));
- g.shots=[{p:{...g.p},v:{x:0,y:0},life:1,bomb:false,enemy:true}];g.step(.01,0);assert.equal(g.lives,1);
+ g.shots=[{p:{...g.p},v:{x:0,y:0},life:1,bomb:false,enemy:true}];g.step(.01,0);assert.equal(g.health,1);assert.equal(g.lives,3);
 });
 test('upright sprite on either heading and after full looping',()=>{
  assert.equal(uprightFlip(0),1);assert.equal(uprightFlip(Math.PI),-1);assert.equal(uprightFlip(2*Math.PI),1);
@@ -38,4 +38,25 @@ test('upright sprite on either heading and after full looping',()=>{
 test('three lives, invalid input and large delta',()=>{
  const g=new FlightGame();for(let i=0;i<3;i++){g.launch();g.crash()}assert.equal(g.lives,0);assert.equal(g.phase,'lost');
  const h=new FlightGame();h.launch();const p={...h.p};h.step(NaN,0);h.step(.1,NaN);assert.deepEqual(h.p,p);h.step(100,0);assert.ok(h.elapsed<=.05);
+});
+
+test('aircraft damage, grace, repair and exhausted health',()=>{
+ const g=new FlightGame();g.launch();g.immunity=0;
+ assert.ok(g.damage());assert.equal(g.health,2);
+ assert.equal(g.damage(),false);assert.equal(g.health,2);
+ g.immunity=0;g.damage();assert.equal(g.health,1);
+ g.p={x:100,y:130};g.heading=0;assert.ok(g.land());assert.equal(g.health,3);
+ g.launch();for(let i=0;i<3;i++){g.immunity=0;g.damage()}
+ assert.equal(g.phase,'ready');assert.equal(g.lives,2);assert.equal(g.health,3);
+});
+test('raid warning, intercept bonus, persistent base damage and base loss',()=>{
+ const g=new FlightGame();g.launch();g.p={x:150,y:60};g.raidTimer=0;g.step(.01,0);
+ assert.ok(g.raidWarning);
+ g.shots=[{p:{...g.raid.p},v:{x:0,y:0},life:1,bomb:false,enemy:false}];g.step(.01,0);
+ assert.equal(g.raid,null);assert.equal(g.score,75);assert.equal(g.baseHP,3);
+ g.raid={p:{x:100.1,y:24}};g.step(.01,0);assert.equal(g.baseHP,2);
+ g.p={x:100,y:130};g.heading=0;assert.ok(g.land());assert.equal(g.baseHP,2);
+ g.launch();g.p={x:150,y:60};
+ for(let i=0;i<2;i++){g.raid={p:{x:100.1,y:24}};g.step(.01,0)}
+ assert.equal(g.baseHP,0);assert.equal(g.phase,'lost');assert.equal(g.lossReason,'base');assert.equal(g.lives,3);
 });

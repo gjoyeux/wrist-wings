@@ -6,9 +6,11 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
-**v0.2 — Three missions:** Green Valley, Alpine Pass and Desert Canyon. A redesigned two-wing sprite stays visually upright when flying left after a loop, and collidable terrain and fixed-pattern fictional AA turrets add variety. Clear each level to advance, keeping your lives and score.
+**v0.3 — Defend your airfield:** Three aircraft HP, a short damage grace period, repairs on landing, three airfield HP and recurring red arcade raiders. Intercept them for bonus points; losing the home airfield ends the game. The redesigned profile has one visible main wheel and a tail skid.
 
-Take off from your airfield, fly over an illustrated scrolling landscape, defeat the three orange objectives and return to your airfield to refuel. You have three lives and limited ammunition, with a persistent local high score. Everything is single-player, offline-friendly and fictional.
+**Three missions:** Green Valley, Alpine Pass and Desert Canyon. A redesigned two-wing sprite stays visually upright when flying left after a loop, and collidable terrain and fixed-pattern fictional AA turrets add variety. Clear each level to advance, keeping your lives and score.
+
+Take off from your airfield, fly over an illustrated scrolling landscape, clear the orange objectives and return to your airfield to refuel. You have three lives and limited ammunition, with a persistent local high score. Everything is single-player, offline-friendly and fictional.
 
 | Action | Apple Watch | Web |
 |---|---|---|
@@ -67,7 +69,7 @@ xcrun swiftc App/FlightGame.swift Tests/FlightGameChecks.swift -o /tmp/wrist-win
 xcodebuild -project WristWings.xcodeproj -scheme WristWings -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-The native app is a first prototype; compilation, crown feel and UI on a physical Series 10 still need validation on macOS/watchOS. The web edition can exercise the same core gameplay now.
+The v0.2 native simulator build and Swift core checks passed in CI; v0.3 is being checked. Crown feel, haptics and UI on a physical Series 10 still need validation. The web edition can exercise the same core gameplay now.
 
 ## Roadmap
 
@@ -75,9 +77,12 @@ The native app is a first prototype; compilation, crown feel and UI on a physica
 - [x] Original procedural graphics and native watch interface.
 - [x] JavaScript edition with touch and keyboard controls.
 - [x] Three levels, terrain collisions, arcade AA turrets and automatic upright sprite.
-- [ ] Native build and real-device validation.
+- [x] Aircraft health, base defence, repair on landing and revised biplane silhouette.
+- [x] Native simulator compilation for v0.2.
+- [ ] Native v0.3 compilation and real-device validation.
 - [ ] Tune turn sensitivity and balancing after playtesting.
 - [ ] More levels, optional pixel themes and calibrated difficulty.
+- [ ] Escort and survival missions, arcade pickups, precision landing bonuses.
 
 ## License and credits
 

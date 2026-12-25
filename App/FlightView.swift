@@ -24,6 +24,11 @@ struct FlightView: View {
                 Text("L\(game.level+1) ▣ \(game.remaining)").foregroundStyle(.white)
             }
             .font(.system(size: 12, weight: .bold, design: .monospaced))
+            HStack(spacing: 5) {
+                healthMeter("PLANE", value: game.health, tint: green)
+                Spacer(minLength: 0)
+                healthMeter("BASE", value: game.baseHP, tint: game.baseHP == 1 ? .red : green)
+            }
             FlightCanvas(game: game)
                 .clipShape(RoundedRectangle(cornerRadius: 9))
                 .overlay(alignment: .top) {
@@ -38,7 +43,10 @@ struct FlightView: View {
                                         .frame(width: geo.size.width * CGFloat(game.fuel / 100))
                                 }
                             }.frame(width: 42, height: 5)
-                            if game.canLand {
+                            if game.raid != nil {
+                                Text("RAID!").foregroundStyle(.pink)
+                                    .font(.system(size: 9, weight: .heavy, design: .monospaced))
+                            } else if game.canLand {
                                 Text("BASE").foregroundStyle(green)
                                     .font(.system(size: 9, weight: .heavy, design: .monospaced))
                             }
@@ -103,13 +111,24 @@ struct FlightView: View {
             let oldPhase = game.phase
             let oldLives = game.lives
             let oldRemaining = game.remaining
+            let oldHealth = game.health; let oldBase = game.baseHP; let oldRaid = game.raid != nil
             game.step(dt, crownDegrees: crown)
             if game.score > record { record = game.score }
-            if game.lives < oldLives { WKInterfaceDevice.current().play(.failure) }
+            if game.lives < oldLives || game.baseHP < oldBase { WKInterfaceDevice.current().play(.failure) }
+            else if game.health < oldHealth || (!oldRaid && game.raid != nil) { WKInterfaceDevice.current().play(.notification) }
             else if game.phase == .won { WKInterfaceDevice.current().play(.success) }
             else if game.remaining < oldRemaining { WKInterfaceDevice.current().play(.click) }
             if oldPhase == .flying && game.phase != .flying { crown = 0 }
         }
+    }
+
+    private func healthMeter(_ title: String, value: Int, tint: Color) -> some View {
+        HStack(spacing: 2) {
+            Text(title).font(.system(size: 8, weight: .bold, design: .monospaced))
+            ForEach(0..<3) { i in
+                Capsule().fill(i < value ? tint : Color.gray.opacity(0.35)).frame(width: 8, height: 5)
+            }
+        }.accessibilityLabel("\(title), \(value) of 3")
     }
 
     private func control(_ title: String, value: String, tint: Color, action: @escaping () -> Void) -> some View {
@@ -126,12 +145,12 @@ struct FlightView: View {
 
     private var statusPanel: some View {
         VStack(spacing: 5) {
-            Text(game.phase == .won ? "VICTORY!" : game.phase == .lost ? "GAME OVER" : game.phase == .cleared ? "NEXT MISSION" : game.levelName.uppercased())
+            Text(game.phase == .won ? "VICTORY!" : game.phase == .lost ? (game.lossReason == "base" ? "AIRFIELD LOST" : "GAME OVER") : game.phase == .cleared ? "NEXT MISSION" : game.levelName.uppercased())
                 .font(.system(size: 16, weight: .heavy, design: .monospaced))
                 .foregroundStyle(game.phase == .lost ? Color.red : green)
             if game.phase == .ready {
                 Text("Turn the Crown\nto steer your plane.")
-                Text("Return to your airfield\nto refuel.")
+                Text("Protect your airfield.\nLand to repair and refuel.")
             } else if game.phase == .cleared {
                 Text(Level.all[game.level+1].name)
                 Text("\(game.score) points")

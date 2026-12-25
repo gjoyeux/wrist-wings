@@ -34,14 +34,14 @@ struct FlightGameChecks {
         precondition(g.score == 1300)
         g=FlightGame();g.phase = .cleared;g.launch()
         precondition(g.ground(320)==71)
-        g.p=V2(x:320,y:80);g.step(0.01,crownDegrees:0)
-        precondition(g.lives==2 && g.phase == .ready)
-        g.launch();g.p=V2(x:790,y:80);g.immunity=0
+        g.p=V2(x:320,y:80);g.immunity=0;g.step(0.01,crownDegrees:0)
+        precondition(g.health==2 && g.lives==3 && g.phase == .flying)
+        g.p=V2(x:790,y:80);g.immunity=0
         if let i=g.hangars.firstIndex(where:{$0.kind==1}){g.hangars[i].cooldown=0}
         g.step(0.01,crownDegrees:0)
         precondition(g.shots.contains(where:{$0.enemy}))
         g.shots=[Shot(id:501,p:g.p,v:V2(x:0,y:0),life:1,bomb:false,enemy:true)]
-        g.step(0.01,crownDegrees:0); precondition(g.lives==1)
+        g.step(0.01,crownDegrees:0); precondition(g.health==1 && g.lives==3)
         precondition(FlightGame.uprightFlip(0)==1 && FlightGame.uprightFlip(.pi) == -1 && FlightGame.uprightFlip(2 * .pi)==1)
         g=FlightGame();g.launch();g.p=V2(x:100,y:65)
         for a in stride(from:0,through:360,by:5){g.step(1.0/30,crownDegrees:Double(a))}
@@ -52,6 +52,21 @@ struct FlightGameChecks {
         g=FlightGame();g.launch();let p=g.p
         g.step(.nan,crownDegrees:0);g.step(0.1,crownDegrees:.nan)
         precondition(g.p==p);g.step(100,crownDegrees:0);precondition(g.elapsed<=0.05)
+        g=FlightGame();g.launch();g.immunity=0;g.damage()
+        precondition(g.health==2);g.damage();precondition(g.health==2)
+        g.immunity=0;g.damage();precondition(g.health==1)
+        g.p=V2(x:100,y:130);g.heading=0;precondition(g.land() && g.health==3)
+        g.launch();for _ in 0..<3 { g.immunity=0;g.damage() }
+        precondition(g.phase == .ready && g.lives==2 && g.health==3)
+        g=FlightGame();g.launch();g.p=V2(x:150,y:60);g.raidTimer=0;g.step(0.01,crownDegrees:0)
+        precondition(g.raid != nil)
+        g.shots=[Shot(id:502,p:g.raid!,v:V2(x:0,y:0),life:1,bomb:false)]
+        g.step(0.01,crownDegrees:0);precondition(g.raid == nil && g.score==75 && g.baseHP==3)
+        g.raid=V2(x:100.1,y:24);g.step(0.01,crownDegrees:0);precondition(g.baseHP==2)
+        g.p=V2(x:100,y:130);g.heading=0;precondition(g.land() && g.baseHP==2)
+        g.launch();g.p=V2(x:150,y:60)
+        for _ in 0..<2 { g.raid=V2(x:100.1,y:24);g.step(0.01,crownDegrees:0) }
+        precondition(g.baseHP==0 && g.phase == .lost && g.lossReason=="base" && g.lives==3)
         print("FlightGame: campaign, terrain, upright sprite and arcade hazard checks passed")
     }
 }

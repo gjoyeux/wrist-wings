@@ -56,7 +56,8 @@ struct FlightCanvas: View {
             for i in -3...3 { box(home+Double(i)*11-3,140,6,1,.white) }
             box(home-31,125,18,14,green.opacity(0.55))
             box(home-28,129,12,10,sky)
-            box(home-32,123,20,3,green)
+            box(home-32,123,20,3,game.baseHP == 0 ? .gray : game.baseHP == 1 ? .red : green)
+            for i in 0..<3 { box(home-31+Double(i)*6,119,5,2,i<game.baseHP ? green : .red.opacity(0.35)) }
             for h in game.hangars {
                 let x=rx(h.x),y=game.ground(h.x)
                 if h.hp>0 && h.kind==1 {
@@ -71,6 +72,7 @@ struct FlightCanvas: View {
                 } else {box(x-10,y-3,20,3,.gray);box(x-7,y-7,4,4,.gray.opacity(0.6))}
             }
             for r in game.rivals where r.hp>0 {plane(c,x:rx(r.p.x),y:r.p.y,angle:.pi,tint:orange)}
+            if let raid = game.raid { plane(c,x:rx(raid.x),y:raid.y,angle:.pi,tint:.pink);box(rx(raid.x)-2,raid.y-13,4,3,.red) }
             for shot in game.shots {
                 box(rx(shot.p.x)-1,shot.p.y-1,shot.enemy ? 3 : shot.bomb ? 3 : 2,
                     shot.enemy ? 5 : shot.bomb ? 4 : 2,shot.enemy ? .pink : shot.bomb ? orange : .white)
@@ -82,7 +84,9 @@ struct FlightCanvas: View {
                 box(x-1,s.p.y-radius,2,2*radius,orange.opacity(max(0,s.life/0.45)))
             }
             if game.phase != .lost {
-                plane(c,x: rx(game.p.x),y: game.p.y,angle: game.heading,tint: green)
+                var aircraft = c
+                if game.phase == .flying && game.immunity > 0 && Int(game.immunity*10)%2 == 0 { aircraft.opacity = 0.55 }
+                plane(aircraft,x: rx(game.p.x),y: game.p.y,angle: game.heading,tint: green)
             }
             // Mini-map of the entire fictional level.
             let mapY = 154.0
@@ -92,6 +96,7 @@ struct FlightCanvas: View {
             for h in game.hangars where h.hp > 0 {
                 box(7+h.x*mapScale,mapY,2,4,orange)
             }
+            if let raid = game.raid { box(7+raid.x*mapScale,mapY-2,3,6,.red) }
             box(7+game.p.x*mapScale,mapY-1,2,6,.white)
         }
     }
@@ -122,7 +127,9 @@ struct FlightCanvas: View {
         rect(-2,-6,1,8,.brown);rect(6,-6,1,8,.brown)
         rect(0,-4,4,2,ink);rect(2,-5,2,1,cream)
         rect(10,-2,3,4,trim);rect(13,-4,1,8,cream)
-        rect(-1,4,1,3,ink);rect(6,4,1,3,ink)
-        rect(-2,6,3,3,ink);rect(5,6,3,3,ink);rect(-1,7,1,1,cream);rect(6,7,1,1,cream)
+        poly([(1,2),(4,2),(5,7),(3,7)],ink);poly([(8,2),(9,2),(5,7),(4,7)],ink)
+        c.fill(Path(ellipseIn:CGRect(x:1.3,y:4.3,width:5.4,height:5.4)),with:.color(ink))
+        c.fill(Path(ellipseIn:CGRect(x:2.9,y:5.9,width:2.2,height:2.2)),with:.color(cream))
+        poly([(-12,1),(-11,1),(-12,4),(-14,4)],ink)
     }
 }

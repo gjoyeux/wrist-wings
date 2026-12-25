@@ -57,7 +57,12 @@ struct FlightGame {
     static let runway = 100.0
     var level = 0
     var phase: Phase = .ready
-    var p = V2(x: runway, y: groundY-6)
+    var p = V2(x: runway, y: groundY-10)
+    var health = 3
+    var baseHP = 3
+    var raid: V2? = nil
+    var raidTimer = 12.0
+    var lossReason: String? = nil
     var heading = 0.0
     var fuel = 100.0
     var ammo = 50
@@ -83,7 +88,7 @@ struct FlightGame {
     }
     static func wrap(_ angle: Double) -> Double { atan2(sin(angle), cos(angle)) }
     mutating private func loadLevel() {
-        elapsed = 0; sparks.removeAll()
+        elapsed = 0; sparks.removeAll(); baseHP = 3; raid = nil; raidTimer = [12.0,10.0,8.0][level]; lossReason = nil
         let current = Level.all[level]
         hangars = current.targets.enumerated().map { i,t in
             Hangar(id:i+1,x:t.0,hp:t.1,kind:t.2,cooldown:1.5+Double(i)*0.48)
@@ -109,15 +114,21 @@ struct FlightGame {
         return true
     }
     mutating private func resetPlane() {
-        p = V2(x: Self.runway, y: Self.groundY-6)
+        p = V2(x: Self.runway, y: Self.groundY-10)
+        health = 3
         heading = 0; fuel = 100; ammo = 50; bombs = 8; shots.removeAll()
         cooldown = 0; bombCooldown = 0; immunity = 0
     }
     mutating func crash() {
         guard phase == .flying else { return }
         lives -= 1; addSpark(at: p)
-        if lives <= 0 { phase = .lost; shots.removeAll() }
+        if lives <= 0 { phase = .lost; lossReason = "aircraft"; shots.removeAll() }
         else { resetPlane(); phase = .ready }
+    }
+    mutating func damage() {
+        guard phase == .flying, immunity <= 0 else { return }
+        health -= 1; addSpark(at: p); immunity = 1.1
+        if health <= 0 { crash() }
     }
     mutating private func addSpark(at point: V2) {
         nextID += 1; sparks.append(Spark(id: nextID, p: point))
@@ -152,14 +163,29 @@ struct FlightGame {
         p.x = min(max(p.x, 8), Self.worldWidth-8); p.y = max(10,p.y)
         fuel = max(0, fuel-dt*1.35)
         if p.y >= ground(p.x)-5 {
-            if land() { return }; crash(); return
+            if land() { return }; damage()
+            guard phase == .flying else { return }
+            p.y = ground(p.x)-15; heading = cos(heading) >= 0 ? -0.45 : .pi+0.45
         }
         if fuel <= 0 { crash(); return }
         for i in rivals.indices where rivals[i].hp > 0 {
             let t = elapsed*0.52+rivals[i].phase
             let x = 470+Double(i)*220+105*sin(t)
             rivals[i].p = V2(x:x,y:min(ground(x)-20,37+14*cos(t*1.3)))
-            if immunity <= 0 && distance(p, rivals[i].p) < 11 { crash(); return }
+            if distance(p, rivals[i].p) < 11 { damage(); if phase != .flying { return } }
+        }
+        if raid == nil {
+            raidTimer -= dt
+            if raidTimer <= 0 { raid = V2(x:420,y:24) }
+        }
+        if var active = raid {
+            active.x -= 32*dt
+            raid = active
+            if active.x <= Self.runway {
+                baseHP -= 1; addSpark(at: V2(x: Self.runway,y:125))
+                raid = nil; raidTimer = [13.0,11.0,9.0][level]
+                if baseHP <= 0 { phase = .lost; lossReason = "base"; shots.removeAll(); return }
+            }
         }
         for i in hangars.indices where hangars[i].hp > 0 && hangars[i].kind == 1 {
             hangars[i].cooldown -= dt
@@ -176,7 +202,7 @@ struct FlightGame {
         for i in shots.indices where shots[i].life > 0 {
             let s = shots[i]
             if s.enemy {
-                if immunity <= 0 && distance(s.p,p)<8 { crash(); return }
+                if distance(s.p,p)<8 { damage(); shots[i].life = 0; if phase != .flying { return } }
                 if s.p.y >= ground(s.p.x) { shots[i].life = 0 }
                 continue
             }
@@ -184,6 +210,10 @@ struct FlightGame {
                 for j in hangars.indices where hangars[j].hp > 0 && abs(hangars[j].x-s.p.x) <= 23 { hit(j) }
                 addSpark(at: V2(x:s.p.x,y:ground(s.p.x)-4)); shots[i].life = 0
             } else if !s.bomb {
+                if let active = raid, distance(s.p, active) < 10 {
+                    addSpark(at: active); raid = nil; raidTimer = [13.0,11.0,9.0][level]
+                    score += 75; shots[i].life = 0; continue
+                }
                 if let j = rivals.firstIndex(where: { $0.hp>0 && distance(s.p,$0.p)<9 }) {
                     rivals[j].hp = 0; score += 50; addSpark(at:rivals[j].p); shots[i].life = 0
                 } else if let j = hangars.firstIndex(where: { $0.hp>0 && abs($0.x-s.p.x)<12 && s.p.y>=ground($0.x)-14 && s.p.y<=ground($0.x) }) {

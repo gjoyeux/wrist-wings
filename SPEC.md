@@ -1,6 +1,6 @@
 # Wrist Wings — cross-platform game specification
 
-**Version:** 0.2.0 · **Status:** implemented prototype; watchOS device validation pending.
+**Version:** 0.3.0 · **Status:** implemented prototype; watchOS device validation pending.
 
 ## Goals and non-goals
 
@@ -8,17 +8,20 @@ A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's 
 
 ## Platform-neutral contract
 
-- Coordinate space: x 0–1120, y 0–160; origin top-left, y increases downwards; terrain ground y=142.
-- Initial state: READY, three lives, aircraft at green runway x=100, fuel 100, ammunition 50, bombs 8, score 0.
-- States: READY → FLYING (launch); FLYING → READY (landing or crash with lives remaining); FLYING → LOST (third crash); FLYING → CLEARED (all objectives removed, more levels available) or WON (final level cleared). New game resets state but preserves local best score.
+- Coordinate space: x 0–1120, y 0–160; origin top-left, y increases downwards; home airfield ground y=142 (other ground varies by level).
+- Initial state: READY, three lives, aircraft at green runway x=100, fuel 100, ammunition 50, bombs 8, aircraft HP 3, airfield HP 3, score 0.
+- States: READY → FLYING (launch); FLYING → READY (landing or crash with lives remaining); FLYING → LOST (third lost aircraft or destroyed airfield); FLYING → CLEARED (all objectives removed, more levels available) or WON (final level cleared). New game resets state but preserves local best score.
 - Fixed nominal update 30 Hz on watch, frame-driven on web; time step capped at 0.05 s. No simulation while inactive/hidden. Simulation model independent of renderer.
 - Heading is in radians, positive clockwise. Input is a steering angle in degrees, positive upward, continuous full-circle; turn speed capped at 3.4 rad/s.
-- Aircraft moves at 61 ± 8 abstract units/s depending on heading; bounds constrain x and upper altitude. Fuel depletes by 1.35 units/s; empty tank or ground contact away from runway costs a life.
-- Green runway: within 52 units horizontally, y > 112 and near-horizontal heading (absolute sine < 0.60) enables landing. Successful landing replenishes ammunition, bombs and fuel and returns to READY without losing lives or objective progress.
+- Aircraft moves at 61 ± 8 abstract units/s depending on heading; bounds constrain x and upper altitude. Fuel depletes by 1.35 units/s; an empty tank costs a life. Ground contact away from the runway damages the aircraft and pushes it clear of the terrain.
+- Green runway: within 52 units horizontally, y > 112 and near-horizontal heading (absolute sine < 0.60) enables landing. Successful landing replenishes ammunition, bombs, fuel and aircraft HP (not airfield HP) and returns to READY without losing lives or objective progress.
 - Campaign: Green Valley, Alpine Pass, Desert Canyon. Each has a different piecewise-linear terrain profile, distinct palette, home runway and orange ground objectives. The home strip stays at y=142. Terrain collisions use interpolated ground height, not the decorative background.
-- Hangars and arcade AA turrets are destructible objectives with one or two hit points; each destroyed target awards 100 points. Turrets in range periodically launch brightly visible fictional shots in fixed patterns; player contact costs a life. Turrets stop firing when destroyed. Enemy patrol sprites earn 50 points and may collide with the player after launch grace.
+- Hangars and arcade AA turrets are destructible objectives with one or two hit points; each destroyed target awards 100 points. Turrets in range periodically launch brightly visible fictional shots in fixed patterns; player contact costs one aircraft HP. Turrets stop firing when destroyed. Enemy patrol sprites earn 50 points and may damage the player on contact after launch grace.
 - Bombs explode against terrain; direct fire can hit ground objectives and patrols. Fire and bomb counts/cooldowns remain limited; landing refills stocks. Clearing a non-final level shows a Next Mission button; advancing preserves score/lives and resets terrain, objective and patrol state, aircraft and supplies. Final level clears to WON. Crashing does not reset surviving objectives.
 - Sprite auto-uprighting: rotate to physical heading, then mirror its local vertical axis when the plane points left (cosine of heading < 0). This keeps wheels below the body after the exit from a loop without changing direction, steering or simulation.
+- Aircraft health: three HP per aircraft; a terrain, enemy or arcade projectile impact consumes one HP, followed by 1.1 seconds of invulnerability and a blinking sprite. At zero HP, lose one life; a surviving life starts at the runway with full supplies and HP. Landing repairs aircraft HP. Fuel exhaustion still costs one life.
+- Airfield defence: three airfield HP per mission, persists through landing and aircraft loss; starts full on mission advance. A marked red raider appears after 12/10/8 active-flight seconds by level and moves left along a fixed high-altitude arcade lane. Intercepting it with an existing shot gives 75 points, then another raid is scheduled after 13/11/9 active-flight seconds. An uninterrupted raid costs one airfield HP upon reaching the runway marker; zero HP ends the game immediately regardless of spare aircraft. Raiders and timers pause outside active flight. HUD, minimap and optional watch haptic signal a raid; the red raider is distinct from ordinary orange patrols. This is a fictional scripted arcade hazard, not a physical or tactical simulation.
+- Biplane art: original two separate fabric wings, upright tail, cockpit, propeller, V-shaped undercarriage with one main wheel visible in profile and rear tail skid (no second wheel).
 - Game remains playable without audio. Feedback: colored sprites, sparks, HUD, watch haptics.
 - No personal data collection; record stored locally (AppStorage or localStorage). Web storage failures must not stop play.
 
@@ -31,31 +34,37 @@ A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's 
 | Fire / bomb | Tap separate buttons | Space/B, tap buttons |
 | Landing | Base button if available; runway contact | L/Base; runway contact |
 
-HUD always includes lives, score and objectives; fuel, remaining ammunition and mini-map during flight. Both versions use original dark navy, green (player/base), orange (objectives/rivals) art.
+HUD always includes lives, aircraft HP, airfield HP, score and objectives; fuel, remaining ammunition and mini-map during flight. Both versions use original green (player/base), orange (objectives/rivals), red (raider) and themed landscape art.
 
 ## Portability and acceptance
 
 Treat this spec as the source of truth; update spec, README, test expectations and each implementation together when mechanics change. Keep core pure and platform APIs in adapters; share explicit units, state transitions and boundary conditions. Exact graphical parity is not required.
 
-Minimum acceptance: take-off works, steering changes the heading without resetting game state, fuel/ammunition count updates, objective health and score update correctly, all targets cleared gives victory, landing refuels, three crashes end game, hidden/inactive handling does not advance by a large delta, no dependency on a server. Verify browser touch/keyboard and actual watch crown, small-screen layout and haptics independently.
+Minimum acceptance: take-off works, steering changes the heading without resetting game state, fuel/ammunition count updates, objective health and score update correctly, all targets cleared gives victory, landing refuels, three crashes end game, aircraft damage respects grace and repairs at home, a raid is interceptable or costs base HP, base destruction ends the game regardless of aircraft lives, hidden/inactive handling does not advance by a large delta, no dependency on a server. Verify browser touch/keyboard and actual watch crown, small-screen layout and haptics independently.
 
 ## Verification matrix
 
 | Requirement | Swift harness | JS tests | Real hardware |
 |---|---|---|---|
-| Launch, steer, reload | Passed | Passed | Pending |
-| Objective HP / victory | Passed | Passed | Pending |
-| Life depletion | Passed | Passed | Pending |
-| Invalid delta and suspension | Passed | Passed | Pending |
-| Campaign, terrain, turret and sprite loop | Passed | Passed | Pending |
-| UI / inputs / layout | Unsigned watchOS simulator build passed; UI runtime pending | v0.2 DOM-stub and live browser launch/fire/bomb smoke tests passed | Pending |
+| Launch, steer, reload | Pending CI | Passed locally | Pending |
+| Objective HP / victory | Pending CI | Passed locally | Pending |
+| Life depletion | Pending CI | Passed locally | Pending |
+| Invalid delta and suspension | Pending CI | Passed locally | Pending |
+| Campaign, terrain, turret and sprite loop | Pending CI | Passed locally | Pending |
+| Aircraft health, landing repairs, airfield raids | Pending CI | Passed locally | Pending |
+| UI / inputs / layout | Pending CI | DOM-stub smoke test passed locally; live v0.3 pending | Pending |
 
 ### Current verification (2026-12-25)
 
+- v0.3: eight JavaScript tests and structure check passed locally; Swift harness and unsigned simulator build will run in CI.
+
+Previous v0.2 baseline:
+
 - Code commit `672dfb0`: six JavaScript tests and project structure check passed in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51820240493).
 - GitHub Pages root redirects to the game. The deployed v0.2 was visually checked: Green Valley scene, redesigned sprite, take-off, fuel, fire and bomb counters. Full campaign progression and looping were checked in JavaScript tests, not played end-to-end in the live browser.
-- Swift core checks and the unsigned watchOS simulator application build both passed in the same GitHub Actions run. Simulator runtime and real-device validation remain pending.
+- Swift core checks and the unsigned watchOS simulator application build both passed for v0.2 in the same GitHub Actions run. Simulator runtime and real-device validation remain pending.
 
 ## Future work
 
-Version and document rule changes; extend shared test vectors, tune steering and campaign difficulty using Series 10 playtesting, and add optional themes.
+Version and document rule changes; extend shared test vectors, tune steering and campaign difficulty using Series 10 playtesting, add optional themes, mission types (escort, survival), pickup bonuses, and a precision landing score. These are proposed, not implemented.
+

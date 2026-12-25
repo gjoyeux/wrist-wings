@@ -12,16 +12,18 @@ export const LEVELS=[
 export function terrainAt(level,x){const a=LEVELS[level].terrain;for(let i=1;i<a.length;i++){if(x<=a[i][0]){const [x0,y0]=a[i-1],[x1,y1]=a[i];return y0+(y1-y0)*clamp((x-x0)/(x1-x0),0,1)}}return a.at(-1)[1]}
 export class FlightGame{
  constructor(){this.level=0;this.lives=3;this.score=0;this.phase='ready';this.loadLevel()}
- loadLevel(){this.elapsed=0;this.sparks=[];this.hangars=LEVELS[this.level].targets.map(([x,hp,kind],i)=>({x,hp,kind,cooldown:1.5+i*.48}));this.rivals=Array.from({length:LEVELS[this.level].rivals},(_,i)=>({p:{x:470+i*220,y:32},phase:i*2.4,hp:1}));this.resetPlane()}
+ loadLevel(){this.elapsed=0;this.sparks=[];this.baseHP=3;this.raid=null;this.raidTimer=[12,10,8][this.level];this.lossReason=null;this.hangars=LEVELS[this.level].targets.map(([x,hp,kind],i)=>({x,hp,kind,cooldown:1.5+i*.48}));this.rivals=Array.from({length:LEVELS[this.level].rivals},(_,i)=>({p:{x:470+i*220,y:32},phase:i*2.4,hp:1}));this.resetPlane()}
+ get raidWarning(){return this.raid!==null}
  get levelName(){return LEVELS[this.level].name}
  get remaining(){return this.hangars.filter(h=>h.hp>0).length}
  ground(x){return terrainAt(this.level,x)}
  get canLand(){return this.phase==='flying'&&Math.abs(this.p.x-RUNWAY)<52&&this.p.y>112&&Math.abs(Math.sin(this.heading))<.60}
  launch(){if(this.phase==='cleared'){this.level++;this.loadLevel();this.phase='ready'}if(this.phase!=='ready')return;this.phase='flying';this.p={x:RUNWAY,y:126};this.heading=-.16;this.immunity=1.5}
- resetPlane(){this.p={x:RUNWAY,y:GROUND-6};this.heading=0;this.fuel=100;this.ammo=50;this.bombs=8;this.shots=[];this.cooldown=0;this.bombCooldown=0;this.immunity=0}
+ resetPlane(){this.p={x:RUNWAY,y:GROUND-10};this.health=3;this.heading=0;this.fuel=100;this.ammo=50;this.bombs=8;this.shots=[];this.cooldown=0;this.bombCooldown=0;this.immunity=0}
  land(){if(!this.canLand)return false;this.resetPlane();this.phase='ready';return true}
+ damage(){if(this.phase!=='flying'||this.immunity>0)return false;this.health--;this.spark(this.p);this.immunity=1.1;if(this.health<=0)this.crash();return true}
  spark(p){this.sparks.push({p:{...p},life:.45})}
- crash(){if(this.phase!=='flying')return;this.lives--;this.spark(this.p);if(this.lives<=0){this.phase='lost';this.shots=[]}else{this.resetPlane();this.phase='ready'}}
+ crash(){if(this.phase!=='flying')return;this.lives--;this.spark(this.p);if(this.lives<=0){this.phase='lost';this.lossReason='aircraft';this.shots=[]}else{this.resetPlane();this.phase='ready'}}
  shoot(){if(this.phase!=='flying'||this.ammo<=0||this.cooldown>0)return;this.ammo--;this.cooldown=.17;const dx=Math.cos(this.heading),dy=Math.sin(this.heading);this.shots.push({p:{x:this.p.x+dx*10,y:this.p.y+dy*10},v:{x:dx*225,y:dy*225},life:.8,bomb:false,enemy:false})}
  dropBomb(){if(this.phase!=='flying'||this.bombs<=0||this.bombCooldown>0)return;this.bombs--;this.bombCooldown=.30;this.shots.push({p:{x:this.p.x,y:this.p.y+5},v:{x:Math.cos(this.heading)*36,y:Math.max(10,Math.sin(this.heading)*36)},life:3,bomb:true,enemy:false})}
  hit(h){h.hp--;this.spark({x:h.x,y:this.ground(h.x)-6});if(h.hp===0)this.score+=100}
@@ -29,15 +31,17 @@ export class FlightGame{
   const dt=clamp(delta,0,.05);this.elapsed+=dt;this.cooldown-=dt;this.bombCooldown-=dt;this.immunity-=dt;
   const target=-crownDegrees*Math.PI/180;this.heading=wrap(this.heading+clamp(wrap(target-this.heading),-3.4*dt,3.4*dt));
   const speed=61+Math.sin(this.heading)*8;this.p.x=clamp(this.p.x+Math.cos(this.heading)*speed*dt,8,WORLD-8);this.p.y=Math.max(10,this.p.y+Math.sin(this.heading)*speed*dt);this.fuel=Math.max(0,this.fuel-dt*1.35);
-  if(this.p.y>=this.ground(this.p.x)-5){if(!this.land())this.crash();return}if(this.fuel<=0){this.crash();return}
+  if(this.p.y>=this.ground(this.p.x)-5){if(this.land())return;this.damage();if(this.phase!=='flying')return;this.p.y=this.ground(this.p.x)-15;this.heading=Math.cos(this.heading)>=0?-.45:Math.PI+.45}if(this.fuel<=0){this.crash();return}
   this.rivals.forEach((r,i)=>{if(r.hp<=0)return;const t=this.elapsed*.52+r.phase;const x=470+i*220+105*Math.sin(t);r.p={x,y:Math.min(this.ground(x)-20,37+14*Math.cos(t*1.3))}});
-  if(this.immunity<=0&&this.rivals.some(r=>r.hp>0&&distance(this.p,r.p)<11)){this.crash();return}
+  if(this.rivals.some(r=>r.hp>0&&distance(this.p,r.p)<11)){this.damage();if(this.phase!=='flying')return}
+  if(!this.raid){this.raidTimer-=dt;if(this.raidTimer<=0)this.raid={p:{x:420,y:24}}}
+  if(this.raid){this.raid.p.x-=32*dt;if(this.raid.p.x<=RUNWAY){this.baseHP--;this.spark({x:RUNWAY,y:125});this.raid=null;this.raidTimer=[13,11,9][this.level];if(this.baseHP<=0){this.phase='lost';this.lossReason='base';this.shots=[];return}}}
   for(const [i,h] of this.hangars.entries())if(h.kind===1&&h.hp>0){h.cooldown-=dt;if(h.cooldown<=0&&Math.abs(this.p.x-h.x)<170){h.cooldown=2.8;this.shots.push({p:{x:h.x,y:this.ground(h.x)-14},v:{x:i%2?14:-14,y:-68},life:2,bomb:false,enemy:true})}}
   for(const s of this.shots){if(s.bomb)s.v.y+=dt*110;s.p.x+=s.v.x*dt;s.p.y+=s.v.y*dt;s.life-=dt}
   for(const s of this.shots.filter(s=>s.life>0)){
-   if(s.enemy){if(this.immunity<=0&&distance(s.p,this.p)<8){this.crash();return}if(s.p.y>=this.ground(s.p.x))s.life=0;continue}
+   if(s.enemy){if(distance(s.p,this.p)<8){this.damage();s.life=0;if(this.phase!=='flying')return}if(s.p.y>=this.ground(s.p.x))s.life=0;continue}
    if(s.bomb&&s.p.y>=this.ground(s.p.x)-3){for(const h of this.hangars.filter(h=>h.hp>0&&Math.abs(h.x-s.p.x)<=23))this.hit(h);this.spark({x:s.p.x,y:this.ground(s.p.x)-4});s.life=0}
-   else if(!s.bomb){const r=this.rivals.find(r=>r.hp>0&&distance(s.p,r.p)<9);if(r){r.hp=0;this.score+=50;this.spark(r.p);s.life=0}
+   else if(!s.bomb){if(this.raid&&distance(s.p,this.raid.p)<10){this.spark(this.raid.p);this.raid=null;this.raidTimer=[13,11,9][this.level];this.score+=75;s.life=0;continue}const r=this.rivals.find(r=>r.hp>0&&distance(s.p,r.p)<9);if(r){r.hp=0;this.score+=50;this.spark(r.p);s.life=0}
     else {const h=this.hangars.find(h=>h.hp>0&&Math.abs(h.x-s.p.x)<12&&s.p.y>=this.ground(h.x)-14&&s.p.y<=this.ground(h.x));if(h){this.hit(h);s.life=0}}
     if(s.p.y>=this.ground(s.p.x))s.life=0}
   }
