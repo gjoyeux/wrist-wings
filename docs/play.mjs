@@ -1,4 +1,4 @@
-import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=044';
+import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=050';
 let game=new FlightGame(), pitch=new Pitch(), last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);
@@ -36,6 +36,7 @@ for(const id of ['up','down']){
 }
 function turn(){if(game.phase==='flying')pitch.turn(game.heading)}
 canvas.addEventListener('click',turn);
+$('turn').addEventListener('click',turn);
 window.addEventListener('keydown',e=>{
   if(!['ArrowUp','ArrowDown','Space','KeyB','KeyL','KeyT','Enter'].includes(e.code))return;
   if(e.target instanceof HTMLButtonElement&&['Space','Enter'].includes(e.code))return;
@@ -105,18 +106,31 @@ function render(){
     if(h.kind===1){rect(x-9,y-5,18,5,'#4b3432');rect(x-6,y-9,12,4,orange);rect(x-2,y-14,4,9,'#522f30');rect(x-2,y-14,2,5,'#fff0bc');if(h.hp>1)rect(x-7,y-10,14,2,'#bf633e')}
     else {rect(x-11,y-10,22,10,'#995334');rect(x-13,y-12,26,3,orange);rect(x-5,y-7,10,7,'#2a3840');rect(x+7,y-17,2,5,'#7c4131');if(h.hp>1)rect(x-7,y-18,14,6,'#cb8053')}
    }else{rect(x-10,y-3,20,3,'#66757c');rect(x-7,y-7,4,4,'#607075')}}
-  for(const r of game.rivals.filter(r=>r.hp>0))plane(rx(r.p.x),r.p.y,Math.PI,orange);
-  if(game.raid){const a=game.raid.p;plane(rx(a.x),a.y,Math.PI,'#f66070');rect(rx(a.x)-2,a.y-13,4,3,'#f32856')}
+  for(const tank of game.tanks){
+    const x=rx(tank),y=game.ground(tank),pink='#ff639e';
+    rect(x-8,y-4,16,4,'#101523');rect(x-7,y-7,14,4,pink);
+    rect(x-4,y-10,8,4,pink);rect(x-13,y-9,11,2,pink);
+    for(const dx of [-5,0,5])rect(x+dx-1,y-3,2,2,'#a6bacf');
+  }
+  for(const r of game.rivals.filter(r=>r.hp>0))plane(rx(r.p.x),r.p.y,r.phase===0?Math.PI:r.p.y>36?Math.PI+.48:Math.cos(r.phase*.55)>0?Math.PI:0,orange);
+  if(game.raid){const a=game.raid.p;plane(rx(a.x),a.y,a.y>24?Math.PI+.48:Math.PI,'#f66070');rect(rx(a.x)-2,a.y-13,4,3,'#f32856')}
   for(const s of game.shots)rect(rx(s.p.x)-1,s.p.y-1,s.enemy?3:s.bomb?3:2,s.enemy?5:s.bomb?4:2,s.enemy?'#f32856':s.bomb?orange:'#f7f5cf');
   for(const s of game.sparks){const radius=4+(.45-s.life)*23;ctx.save();ctx.globalAlpha=s.life/.45;rect(rx(s.p.x)-radius,s.p.y-1,radius*2,2,orange);rect(rx(s.p.x)-1,s.p.y-radius,2,radius*2,orange);ctx.restore()}
   if(game.phase!=='lost'){ctx.save();if(game.phase==='flying'&&game.immunity>0&&Math.floor(game.immunity*10)%2===0)ctx.globalAlpha=.55;plane(rx(game.p.x),game.p.y,game.heading,green);ctx.restore()}
-  const mapScale=(W-14)/WORLD;rect(7,154,W-14,4,'#060c17');rect(7+RUNWAY*mapScale,154,2,4,green);for(const h of game.hangars.filter(h=>h.hp>0))rect(7+h.x*mapScale,154,2,4,orange);if(game.raid)rect(7+game.raid.p.x*mapScale,152,3,6,'#f32856');rect(7+game.p.x*mapScale,153,2,6,'#fff');
+  const mapScale=(W-14)/WORLD;rect(7,154,W-14,4,'#060c17');rect(7+RUNWAY*mapScale,154,2,4,green);for(const h of game.hangars.filter(h=>h.hp>0))rect(7+h.x*mapScale,154,2,4,orange);for(const x of game.tanks)rect(7+x*mapScale,152,3,6,"#ff639e");if(game.raid)rect(7+game.raid.p.x*mapScale,152,3,6,'#f32856');rect(7+game.p.x*mapScale,153,2,6,'#fff');
   $('level').textContent=(game.level+1)+'/'+LEVELS.length+' '+game.levelName;$('lives').textContent=game.lives;$('score').textContent=String(game.score).padStart(4,'0');$('remaining').textContent=game.remaining;$('best').textContent=best;$('fuel').value=game.fuel;$('ammo').textContent=game.ammo;$('bombs').textContent=game.bombs;
   $('weatherText').textContent=game.weather.name;$('airHP').value=game.health;$('baseHP').value=game.baseHP;$('airHealthText').textContent=game.health+'/3';$('baseHealthText').textContent=game.baseHP+'/3';
   $('raidAlert').hidden=!game.raidWarning||game.phase!=='flying';
   $('heading').textContent=String(Math.round(((-game.heading*180/Math.PI)%360+360)%360)).padStart(3,'0')+'°';
   const flying=game.phase==='flying';$('panel').hidden=flying;$('up').disabled=$('down').disabled=!flying;$('fire').disabled=!flying||game.ammo===0;$('bomb').disabled=!flying||game.bombs===0;$('land').disabled=!game.canLand;
-  if(!flying){
+  $('turn').disabled=!flying;
+  $('launch').disabled=game.phase==='servicing';
+  if(game.phase==='servicing'){
+    $('panelKicker').textContent='AT HOME';
+    $('panelTitle').textContent='Refuel & reload';
+    $('panelText').textContent='Repairing aircraft and replenishing supplies';
+    $('launch').textContent=Math.ceil(game.service)+' s';
+  }else if(!flying){
     $('panelKicker').textContent=game.phase==='won'?'CAMPAIGN COMPLETE':game.phase==='cleared'?'MISSION COMPLETE':game.phase==='lost'?'MISSION FAILED':'FLIGHT READY';
     $('panelTitle').textContent=game.phase==='won'?'Victory!':game.phase==='cleared'?'Next: '+LEVELS[game.level+1].name:game.phase==='lost'?(game.lossReason==='base'?'Airfield lost':'Game over'):game.levelName;
     $('panelText').textContent=game.phase==='ready'?'Clear orange objectives. Tap the sky to turn back and land at the green base.':game.score+' points · Best '+best;
@@ -125,7 +139,8 @@ function render(){
 }
 function frame(now){
   const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
-  if(!document.hidden&&game.phase==='flying'){
+  if(!document.hidden&&game.phase==='servicing')game.step(dt,0);
+  else if(!document.hidden&&game.phase==='flying'){
     const up=keys.has('ArrowUp')||held.has('up'),down=keys.has('ArrowDown')||held.has('down');
     if(up&&down)pitch.direction=0;
     pitch.move((Number(up)-Number(down))*140*dt,game.heading,now,true);

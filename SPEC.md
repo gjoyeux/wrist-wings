@@ -1,6 +1,6 @@
 # Wrist Wings — cross-platform game specification
 
-**Version:** 0.4.4 · **Status:** implemented prototype; watchOS device validation pending.
+**Version:** 0.5.0 · **Status:** implemented prototype; watchOS device validation pending.
 
 ## Goals and non-goals
 
@@ -10,17 +10,19 @@ A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's 
 
 - Coordinate space: x 0–1120, y 0–160; origin top-left, y increases downwards; home airfield ground y=142 (other ground varies by level).
 - Initial state: READY, three lives, aircraft at green runway x=100, fuel 100, ammunition 50, bombs 8, aircraft HP 3, airfield HP 3, score 0.
-- States: READY → FLYING (launch); FLYING → READY (landing or crash with lives remaining); FLYING → LOST (third lost aircraft or destroyed airfield); FLYING → CLEARED (all objectives removed, more levels available) or WON (final level cleared). New game resets state but preserves local best score.
+- States: READY → FLYING (launch); FLYING → SERVICING → READY (landing), FLYING → READY (surviving crash); FLYING → LOST (third lost aircraft or destroyed airfield); FLYING → CLEARED (all objectives removed, more levels available) or WON (final level cleared). New game resets state but preserves local best score.
 - Fixed nominal update 30 Hz on watch, frame-driven on web; time step capped at 0.05 s. No simulation while inactive/hidden. Simulation model independent of renderer.
 - Heading is in radians, positive clockwise. The engine target is in degrees, positive counterclockwise, continuous full-circle; turn speed capped at 3.4 rad/s.
 - Aircraft moves at 61 ± 8 abstract units/s depending on heading; bounds constrain x and upper altitude. Fuel depletes by 1.35 units/s; an empty tank costs a life. Ground contact away from the runway damages the aircraft and pushes it clear of the terrain.
-- Green runway: within 52 units horizontally, y > 112 and near-horizontal heading (absolute sine < 0.60) enables landing. Successful landing replenishes ammunition, bombs, fuel and aircraft HP (not airfield HP) and returns to READY without losing lives or objective progress.
+- LAND or L within 100 horizontal units of home parks the aircraft immediately regardless of height or heading. Automatic touchdown still requires ground contact within 52 units and absolute heading sine below 0.60. Park for three active seconds with countdown and launch locked. Freeze mission time, clear shots and restore 100 fuel, 50 rounds, eight bombs and three aircraft HP at completion. Preserve base HP, lives, score and mission progress.
+- Orange patrols wait on hangar strips, one per hangar up to the level limit. At 110 units from the player, launch into a rising patrol arc. Destroying a hangar before launch cancels its patrol. Airborne patrols remain active. Red raiders climb from the first surviving hangar to y=24. No new aircraft or tanks without a surviving hangar.
+- Ground defence: first tank after three flight seconds, then every 14. Spawn at the first surviving hangar. Move left along terrain at 24 units/s, visible on the minimap. Each tank reaching home disappears and costs one base HP. Zero ends play. A direct hit or bomb impact within 23 horizontal units removes a tank for 40 points. Tanks pause outside flight and reset on mission change. They are optional arcade hazards.
 - Campaign: Green Valley, Alpine Pass, Desert Canyon. Each has a different piecewise-linear terrain profile, distinct palette, home runway and orange ground objectives. The home strip stays at y=142. Terrain collisions use interpolated ground height, not the decorative background.
 - Hangars and arcade AA turrets are destructible objectives with one or two hit points; each destroyed target awards 100 points. Turrets in range periodically launch brightly visible fictional shots in fixed patterns; player contact costs one aircraft HP. Turrets stop firing when destroyed. Enemy patrol sprites earn 50 points and may damage the player on contact after launch grace.
 - Bombs explode against terrain; direct fire can hit ground objectives and patrols. Fire and bomb counts/cooldowns remain limited; landing refills stocks. Clearing a non-final level shows a Next Mission button; advancing preserves score/lives and resets terrain, objective and patrol state, aircraft and supplies. Final level clears to WON. Crashing does not reset surviving objectives.
 - Sprite auto-uprighting: rotate to physical heading, then mirror its local vertical axis when the plane points left (cosine of heading < 0). This keeps wheels below the body after the exit from a loop without changing direction, steering or simulation.
 - Aircraft health: three HP per aircraft; a terrain, enemy or arcade projectile impact consumes one HP, followed by 1.1 seconds of invulnerability and a blinking sprite. At zero HP, lose one life; a surviving life starts at the runway with full supplies and HP. Landing repairs aircraft HP. Fuel exhaustion still costs one life.
-- Airfield defence: three airfield HP per mission, persists through landing and aircraft loss; starts full on mission advance. A marked red raider appears after 12/10/8 active-flight seconds by level and moves left along a fixed high-altitude arcade lane. Intercepting it with an existing shot gives 75 points, then another raid is scheduled after 13/11/9 active-flight seconds. An uninterrupted raid costs one airfield HP upon reaching the runway marker; zero HP ends the game immediately regardless of spare aircraft. Raiders and timers pause outside active flight. HUD, minimap and optional watch haptic signal a raid; the red raider is distinct from ordinary orange patrols. This is a fictional scripted arcade hazard, not a physical or tactical simulation.
+- Airfield defence: three airfield HP per mission, persists through landing and aircraft loss; starts full on mission advance. A marked red raider launches after 12/10/8 active-flight seconds by level and moves left along a fixed high-altitude arcade lane. Intercepting it with an existing shot gives 75 points, then another raid is scheduled after 13/11/9 active-flight seconds. An uninterrupted raid costs one airfield HP upon reaching the runway marker; zero HP ends the game immediately regardless of spare aircraft. Raiders and timers pause outside active flight. HUD, minimap and optional watch haptic signal a raid; the red raider is distinct from ordinary orange patrols. This is a fictional scripted arcade hazard, not a physical or tactical simulation.
 - Biplane art: original two separate fabric wings, upright tail, cockpit, propeller, V-shaped undercarriage with one main wheel visible in profile and rear tail skid (no second wheel).
 - Arcade weather: a deterministic 24-second cycle measured in active-flight elapsed time; clear at [0,4) and [18,24), precipitation or dust at [4,18). In Green Valley, rain adds horizontal drift of 5 sin(1.6t), vertical drift 1.2 cos(1.1t); Alpine Pass snow uses 3 and 2.4; Desert Canyon dust uses 7 and 1.7. Drift is additive world units per second to player translation only, not a physical weather model. No extra fuel consumption, aircraft damage or projectile changes. HUD names CLEAR/RAIN/SNOW/DUST; background particles animated from elapsed time, not random, drawn behind the gameplay objects and do not obscure HUD. Clear breaks and weather clocks pause with the simulation and reset on mission advance.
 - Game remains playable without audio. Feedback: colored sprites, sparks, HUD, watch haptics.
@@ -32,13 +34,13 @@ A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's 
 |---|---|---|
 | Start / restart | Take Off / Retry | Button / Enter |
 | Steering | Digital Crown increase/decrease | ↑/↓ held, UP/DOWN buttons, scroll up/down |
-| Reverse direction | Tap flight area | Tap flight area or T |
+| Reverse direction | TURN or tap flight area | TURN, tap flight area or T |
 | Fire / bomb | Tap separate buttons | Space/B, tap buttons |
-| Landing | Base button if available; runway contact | L/Base; runway contact |
+| Landing | LAND near home; runway contact | L/LAND; runway contact |
 
 Neutral steering: after launch, climb at 8° until y ≤ 96 or first input. On key or pointer release, or after 180 ms of wheel or Crown inactivity, target level flight in the current direction at the existing turn rate. Below y=26 (near the ceiling), aim 18° down until clear. UP and DOWN are limited to ±40° around the current horizontal direction. Web turns at 140°/s under keyboard or touch input. Crown and wheel use relative deltas with at most 30° lead and shortest signed wrap across ±180°. Opposing held inputs cancel.
 
-Tap the flight area or press T once on web to reverse direction. Fly an upward arc via a 120° waypoint relative to level, then settle on the opposite horizontal heading. Ignore pitch and repeated turn requests during this maneuver. One request produces one reversal. No automatic looping. Test sustained and alternating inputs in both directions.
+Use TURN, tap the flight area or press T once on web to reverse direction. Fly an upward arc via a 120° waypoint relative to level, then settle on the opposite horizontal heading. Ignore pitch and repeated turn requests during this maneuver. One request produces one reversal. No automatic looping. Test sustained and alternating inputs in both directions.
 
 Web preview: the rounded Series 10 display includes HUD and controls at 416 × 496 (46 mm default) or 374 × 446 (42 mm). Scale down uniformly on narrow screens. Keep 160 world units vertically and derive camera width from the flight area as in Swift. Changing size preserves the flight.
 
@@ -62,6 +64,10 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 | Aircraft health, landing repairs, airfield raids | Passed in CI | Passed in CI | Pending |
 | Weather cycle, bounded drift, paused weather | Passed in CI | Passed in CI | Pending |
 | UI / inputs / layout | Unsigned watchOS simulator build passed; runtime pending | DOM-stub smoke test passed in CI; live v0.4.4 campaign completed | Pending |
+
+### Version 0.5 acceptance
+
+Verify both TURN and LAND, including a high approach and a three-second launch lock. Check an intact launch site, cancellation at a destroyed site, tank movement and interception, and a fatal ground attack. Replay the three missions with timed inputs at 30 Hz. The expected total is 1,490 points (13 objectives, two red raiders, one tank). Hardware validation remains pending.
 
 ### Current verification (2026-12-25)
 

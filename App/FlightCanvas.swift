@@ -91,8 +91,17 @@ struct FlightCanvas: View {
                     box(x+7,y-17,2,5,.brown)
                 } else {box(x-10,y-3,20,3,.gray);box(x-7,y-7,4,4,.gray.opacity(0.6))}
             }
-            for r in game.rivals where r.hp>0 {plane(c,x:rx(r.p.x),y:r.p.y,angle:.pi,tint:orange)}
-            if let raid = game.raid { plane(c,x:rx(raid.x),y:raid.y,angle:.pi,tint:.pink);box(rx(raid.x)-2,raid.y-13,4,3,.red) }
+            for tank in game.tanks {
+                let x = rx(tank), y = game.ground(tank)
+                box(x-8,y-4,16,4,.black); box(x-7,y-7,14,4,.pink)
+                box(x-4,y-10,8,4,.pink); box(x-13,y-9,11,2,.pink)
+                for dx in [-5.0,0.0,5.0] { box(x+dx-1,y-3,2,2,.gray) }
+            }
+            for r in game.rivals where r.hp>0 {
+                let angle: Double = r.phase == 0 ? .pi : (r.p.y > 36 ? .pi + 0.48 : (cos(r.phase*0.55) > 0 ? .pi : 0))
+                plane(c,x:rx(r.p.x),y:r.p.y,angle:angle,tint:orange)
+            }
+            if let raid = game.raid { plane(c,x:rx(raid.x),y:raid.y,angle:raid.y > 24 ? .pi + 0.48 : .pi,tint:.pink);box(rx(raid.x)-2,raid.y-13,4,3,.red) }
             for shot in game.shots {
                 box(rx(shot.p.x)-1,shot.p.y-1,shot.enemy ? 3 : shot.bomb ? 3 : 2,
                     shot.enemy ? 5 : shot.bomb ? 4 : 2,shot.enemy ? .pink : shot.bomb ? orange : .white)
@@ -116,6 +125,7 @@ struct FlightCanvas: View {
             for h in game.hangars where h.hp > 0 {
                 box(7+h.x*mapScale,mapY,2,4,orange)
             }
+            for tank in game.tanks { box(7+tank*mapScale,mapY-2,3,6,.pink) }
             if let raid = game.raid { box(7+raid.x*mapScale,mapY-2,3,6,.red) }
             box(7+game.p.x*mapScale,mapY-1,2,6,.white)
         }

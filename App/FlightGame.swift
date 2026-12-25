@@ -24,6 +24,7 @@ struct Hangar: Identifiable {
 struct Rival: Identifiable {
     let id: Int
     var p: V2
+    let home: Double
     var phase: Double
     var hp: Int = 1
 }
@@ -67,7 +68,7 @@ struct ArcadeWeather {
     }
 }
 struct FlightGame {
-    enum Phase: Equatable { case ready, flying, cleared, won, lost }
+    enum Phase: Equatable { case ready, flying, servicing, cleared, won, lost }
     static let worldWidth = 1120.0
     static let groundY = 142.0
     static let runway = 100.0
@@ -77,6 +78,9 @@ struct FlightGame {
     var health = 3
     var baseHP = 3
     var raid: V2? = nil
+    var tanks: [Double] = []
+    var tankTimer = 3.0
+    var service = 0.0
     var raidTimer = 12.0
     var lossReason: String? = nil
     var heading = 0.0
@@ -101,7 +105,7 @@ struct FlightGame {
     func ground(_ x: Double) -> Double { Level.all[level].ground(x) }
     static func uprightFlip(_ angle: Double) -> Double { cos(angle)<0 ? -1 : 1 }
     var canLand: Bool {
-        phase == .flying && abs(p.x-Self.runway) < 52 && p.y > 112 && abs(sin(heading)) < 0.60
+        phase == .flying && abs(p.x-Self.runway) <= 100
     }
     static func wrap(_ angle: Double) -> Double { atan2(sin(angle), cos(angle)) }
     mutating private func loadLevel() {
@@ -110,8 +114,9 @@ struct FlightGame {
         hangars = current.targets.enumerated().map { i,t in
             Hangar(id:i+1,x:t.0,hp:t.1,kind:t.2,cooldown:1.5+Double(i)*0.48)
         }
-        rivals = (0..<current.rivals).map { i in
-            Rival(id:10+i,p:V2(x:470+Double(i)*220,y:32),phase:Double(i)*2.4)
+        tanks = []; tankTimer = 3; service = 0
+        rivals = hangars.filter { $0.kind == 0 }.prefix(current.rivals).map { h in
+            Rival(id:10+h.id,p:V2(x:h.x,y:current.ground(h.x)-8),home:h.x,phase:0)
         }
         resetPlane()
     }
@@ -127,7 +132,8 @@ struct FlightGame {
     }
     mutating func land() -> Bool {
         guard canLand else { return false }
-        resetPlane(); phase = .ready
+        phase = .servicing; service = 3; heading = 0; shots.removeAll()
+        p = V2(x:Self.runway,y:132)
         return true
     }
     mutating private func resetPlane() {
@@ -169,6 +175,11 @@ struct FlightGame {
                           v: V2(x: cos(heading)*36, y: max(10, sin(heading)*36)), life: 3, bomb: true))
     }
     mutating func step(_ delta: Double, crownDegrees: Double) {
+        if phase == .servicing && delta.isFinite {
+            service -= min(max(delta,0),0.05)
+            if service < 1e-8 { service = 0; resetPlane(); phase = .ready }
+            return
+        }
         guard phase == .flying, delta.isFinite, crownDegrees.isFinite else { return }
         let dt = min(max(delta, 0), 0.05)
         elapsed += dt; cooldown -= dt; bombCooldown -= dt; immunity -= dt
@@ -181,23 +192,42 @@ struct FlightGame {
         p.x = min(max(p.x, 8), Self.worldWidth-8); p.y = max(10,p.y)
         fuel = max(0, fuel-dt*1.35)
         if p.y >= ground(p.x)-5 {
-            if land() { return }; damage()
+            if abs(p.x-Self.runway) < 52 && abs(sin(heading)) < 0.6 && land() { return }; damage()
             guard phase == .flying else { return }
             p.y = ground(p.x)-15; heading = cos(heading) >= 0 ? -0.45 : .pi+0.45
         }
         if fuel <= 0 { crash(); return }
+        let base = hangars.first { $0.kind == 0 && $0.hp > 0 }
+        tankTimer -= dt
+        if let base, tankTimer <= 1e-8 { tanks.append(base.x); tankTimer = 14 }
+        for i in tanks.indices.reversed() {
+            tanks[i] -= 24*dt
+            if tanks[i] <= Self.runway {
+                tanks.remove(at:i); baseHP -= 1; addSpark(at:V2(x:Self.runway,y:135))
+                if baseHP <= 0 { phase = .lost; lossReason = "base"; shots.removeAll(); return }
+            }
+        }
         for i in rivals.indices where rivals[i].hp > 0 {
-            let t = elapsed*0.52+rivals[i].phase
-            let x = 470+Double(i)*220+105*sin(t)
-            rivals[i].p = V2(x:x,y:min(ground(x)-20,37+14*cos(t*1.3)))
+            let home = rivals[i].home
+            if rivals[i].phase == 0 {
+                guard hangars.contains(where: { $0.x == home && $0.hp > 0 }) else {
+                    rivals[i].hp = 0; continue
+                }
+                if abs(p.x-home) > 110 { continue }
+            }
+            rivals[i].phase += dt
+            let t = rivals[i].phase
+            let x = home-90*sin(t*0.55)
+            let y = min(ground(x)-8,max(36,ground(home)-8-48*t))
+            rivals[i].p = V2(x:x,y:y)
             if distance(p, rivals[i].p) < 11 { damage(); if phase != .flying { return } }
         }
         if raid == nil {
             raidTimer -= dt
-            if raidTimer <= 0 { raid = V2(x:420,y:24) }
+            if let base, raidTimer <= 1e-8 { raid = V2(x:base.x,y:ground(base.x)-8) }
         }
         if var active = raid {
-            active.x -= 32*dt
+            active.x -= 32*dt; active.y = max(24,active.y-50*dt)
             raid = active
             if active.x <= Self.runway {
                 baseHP -= 1; addSpark(at: V2(x: Self.runway,y:125))
@@ -224,7 +254,14 @@ struct FlightGame {
                 if s.p.y >= ground(s.p.x) { shots[i].life = 0 }
                 continue
             }
-            if s.bomb && s.p.y >= ground(s.p.x)-3 {
+            let impact = s.bomb && s.p.y >= ground(s.p.x)-3
+            if let index = tanks.firstIndex(where: { x in
+                impact ? abs(x-s.p.x) <= 23 : !s.bomb && hypot(x-s.p.x,ground(x)-5-s.p.y) < 9
+            }) {
+                tanks.remove(at:index); score += 40; addSpark(at:s.p); shots[i].life = 0
+                if !impact { continue }
+            }
+            if impact {
                 for j in hangars.indices where hangars[j].hp > 0 && abs(hangars[j].x-s.p.x) <= 23 { hit(j) }
                 addSpark(at: V2(x:s.p.x,y:ground(s.p.x)-4)); shots[i].life = 0
             } else if !s.bomb {

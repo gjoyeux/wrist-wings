@@ -30,3 +30,10 @@ select{background:#132237;color:white;border:1px solid #44627c;padding:8px;borde
 .turns button{font-size:21px}
 .controls small{font-size:11px}
 main{overflow-x:clip}
+
+.controls{grid-template-columns:2fr repeat(4,1fr);margin:0 31px;gap:3px}
+.controls button{font-size:12px;letter-spacing:0;border-radius:13px}
+.turns button,#turn small,#land small{font-size:18px}
+#turn{color:#90e6ff}
+#land:enabled{color:#071621;background:var(--green)}
+#land:enabled small{color:inherit}

@@ -33,6 +33,12 @@ test('web entry point renders the real campaign and accepts button input',async(
 
  let now=performance.now();
  const advance=n=>{while(n--)frame(now+=50)};
+ get('land').listeners.click();advance(30);
+ assert.equal(get('launch').disabled,true);assert.equal(get('ammo').textContent,49);
+ document.hidden=true;advance(65);document.hidden=false;
+ assert.equal(get('launch').disabled,true);
+ advance(31);assert.equal(get('launch').disabled,false);assert.equal(get('ammo').textContent,50);
+ get('launch').listeners.click();now=performance.now();
  const key=(event,code)=>window.listeners[event]({code,preventDefault(){}});
  key('keydown','ArrowUp');
  advance(2);assert.ok(angle<-.25);
@@ -51,7 +57,7 @@ test('web entry point renders the real campaign and accepts button input',async(
  key('keyup','ArrowDown');
  advance(12);assert.ok(Math.abs(Math.sin(angle))<.001);assert.ok(Math.cos(angle)<0);
 
- get('flight').listeners.click();advance(24);
+ get('turn').listeners.click();advance(24);
  assert.ok(Math.cos(angle)>.999);
  for(let i=0;i<8;i++){
   const code=i%2?'ArrowDown':'ArrowUp';

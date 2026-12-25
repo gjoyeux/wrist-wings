@@ -6,6 +6,8 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
+**v0.5 — Airfield defence:** Press TURN to reverse. Enemy patrols launch from hangars as you approach. Watch the pink tank markers on the map. Stop tanks before they reach home for 40 points each. Destroying hangars stops new launches.
+
 **v0.4.4 — Bounded steering:** UP and DOWN climb or dive up to 40°. Tap the flight area or press T for one half-turn.
 
 **v0.4.3 — Assisted leveling:** Release to fly level. Near the ceiling the plane gently descends first. The Crown returns to neutral after a short pause.
@@ -26,11 +28,12 @@ Take off from your airfield, fly over an illustrated scrolling landscape, clear 
 |---|---|---|
 | Start / restart | Take off button | Take off button, Enter |
 | Climb / dive | Digital Crown increase / decrease | Hold ↑ / ↓ or UP / DOWN; scroll over the game |
+| Reverse direction | TURN or tap flight area | TURN, T or tap flight area |
 | Fire | Fire button | Space or Fire button |
 | Drop bomb | Bomb button | B or Bomb button |
-| Land | Base button when available | L or Base button when available |
+| Land | LAND near home | L or LAND near home |
 
-Tap the flight area to fly back. To land, approach the green runway at a low altitude and near-horizontal heading. The game freezes when the watch display is inactive or a web tab is hidden.
+Press TURN or tap the flight area to fly back. Within 100 units of home, LAND works at any height. Wait three seconds for fuel, ammunition, bombs and repairs before taking off again. The game freezes when the watch display is inactive or a web tab is hidden.
 
 ## Native watchOS edition
 

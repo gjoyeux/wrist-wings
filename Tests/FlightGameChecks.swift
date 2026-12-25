@@ -60,7 +60,9 @@ struct FlightGameChecks {
         g.shoot(); g.shoot(); g.dropBomb(); g.dropBomb()
         precondition(g.ammo == 49 && g.bombs == 7)
         g.p = V2(x: 100,y: 130); g.heading = 0
-        precondition(g.land() && g.phase == .ready && g.bombs == 8 && g.ammo == 50)
+        precondition(g.land() && g.phase == .servicing)
+        for _ in 0..<60 { g.step(0.05,crownDegrees:0) }
+        precondition(g.phase == .ready && g.bombs == 8 && g.ammo == 50)
         g = FlightGame(); g.launch()
         for level in Level.all.indices {
             precondition(g.level == level)
@@ -102,7 +104,9 @@ struct FlightGameChecks {
         g=FlightGame();g.launch();g.immunity=0;g.damage()
         precondition(g.health==2);g.damage();precondition(g.health==2)
         g.immunity=0;g.damage();precondition(g.health==1)
-        g.p=V2(x:100,y:130);g.heading=0;precondition(g.land() && g.health==3)
+        g.p=V2(x:100,y:130);g.heading=0;precondition(g.land() && g.phase == .servicing)
+        for _ in 0..<60 { g.step(0.05,crownDegrees:0) }
+        precondition(g.health==3)
         g.launch();for _ in 0..<3 { g.immunity=0;g.damage() }
         precondition(g.phase == .ready && g.lives==2 && g.health==3)
         g=FlightGame();g.launch();g.p=V2(x:150,y:60);g.raidTimer=0;g.step(0.01,crownDegrees:0)
@@ -110,7 +114,9 @@ struct FlightGameChecks {
         g.shots=[Shot(id:502,p:g.raid!,v:V2(x:0,y:0),life:1,bomb:false)]
         g.step(0.01,crownDegrees:0);precondition(g.raid == nil && g.score==75 && g.baseHP==3)
         g.raid=V2(x:100.1,y:24);g.step(0.01,crownDegrees:0);precondition(g.baseHP==2)
-        g.p=V2(x:100,y:130);g.heading=0;precondition(g.land() && g.baseHP==2)
+        g.p=V2(x:100,y:130);g.heading=0;precondition(g.land() && g.phase == .servicing)
+        for _ in 0..<60 { g.step(0.05,crownDegrees:0) }
+        precondition(g.baseHP==2)
         g.launch();g.p=V2(x:150,y:60)
         for _ in 0..<2 { g.raid=V2(x:100.1,y:24);g.step(0.01,crownDegrees:0) }
         precondition(g.baseHP==0 && g.phase == .lost && g.lossReason=="base" && g.lives==3)
@@ -129,6 +135,24 @@ struct FlightGameChecks {
         let w=ArcadeWeather.at(level:0,elapsed:5.01)
         precondition(abs(g.p.x-(200+(61+w.dx)*0.01))<1e-8 && abs(g.p.y-(50+w.dy*0.01))<1e-8)
         g.phase = .ready;let time=g.elapsed;g.step(0.05,crownDegrees:0);precondition(g.elapsed==time)
+        g = FlightGame(); g.launch(); g.p = V2(x:201,y:30); g.heading = 1
+        precondition(!g.land()); g.p.x = 200; g.shoot(); g.dropBomb()
+        precondition(g.land()); g.launch()
+        for _ in 0..<59 { g.step(0.05,crownDegrees:0) }
+        precondition(g.phase == .servicing && g.ammo == 49 && g.elapsed == 0)
+        g.step(0.05,crownDegrees:0); precondition(g.phase == .ready && g.ammo == 50)
+        g.launch(); g.p = V2(x:355,y:42); g.tankTimer = 0; g.raidTimer = 0
+        let parked = g.rivals[0].p
+        g.step(0.05,crownDegrees:0)
+        precondition(parked.x == 460 && g.rivals[0].p.y < parked.y && g.raid!.y > 100)
+        precondition(g.tanks[0] < 460 && g.tanks[0] > 458)
+        g.hangars[1].hp = 0
+        g.tanks = [250]
+        g.shots = [Shot(id:503,p:V2(x:250,y:g.ground(250)-2),v:V2(x:0,y:0),life:1,bomb:true)]
+        g.step(0.01,crownDegrees:0)
+        precondition(g.tanks.isEmpty && g.score == 40 && g.rivals[1].hp == 0)
+        g.tanks = [101]; g.baseHP = 1; g.step(0.05,crownDegrees:0)
+        precondition(g.phase == .lost && g.lossReason == "base")
         print("FlightGame: campaign, terrain, upright sprite and arcade hazard checks passed")
     }
 }
