@@ -253,8 +253,22 @@ struct Pitch {
     private var side = 1.0
     private var last = -Double.infinity
     private var launching = true
+    private var turnSide = 0.0
+
+    mutating func turn(heading: Double) {
+        guard turnSide == 0 else { return }
+        turnSide = FlightGame.uprightFlip(heading)
+        direction = 0
+        launching = false
+    }
 
     mutating func command(heading: Double, y: Double, now: Double) -> Double {
+        if turnSide != 0 {
+            let right = turnSide > 0
+            if FlightGame.uprightFlip(heading) == turnSide { return right ? 120 : 60 }
+            if abs(sin(heading)) > 0.001 { return right ? 180 : 0 }
+            turnSide = 0
+        }
         if direction != 0 && now - last < 0.18 { return target }
         if launching && y > 96 { return target }
         launching = false
@@ -267,7 +281,7 @@ struct Pitch {
         var delta = new - old
         if delta > 180 { delta -= 360 }
         if delta < -180 { delta += 360 }
-        guard delta != 0 else { return }
+        guard delta != 0, turnSide == 0 else { return }
         launching = false
         let sign = delta > 0 ? 1.0 : -1.0
         let current = -heading * 180 / Double.pi
@@ -279,6 +293,9 @@ struct Pitch {
         last = now
         let angle = (target - current) * Double.pi / 180
         let lead = atan2(sin(angle), cos(angle)) * 180 / Double.pi
-        target = current + min(30, max(-30, lead + side * delta))
+        let level = side > 0 ? 0.0 : 180.0
+        let relative = (current - level) * Double.pi / 180
+        let offset = atan2(sin(relative), cos(relative)) * 180 / Double.pi
+        target = level + min(40, max(-40, offset + min(30, max(-30, lead + side * delta))))
     }
 }

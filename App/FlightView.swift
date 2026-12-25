@@ -71,7 +71,7 @@ struct FlightView: View {
                     pitch.rotate(from: old, to: new, heading: game.heading, now: ProcessInfo.processInfo.systemUptime)
                 }
                 .onTapGesture {
-                    if game.phase == .flying { crownFocus = true }
+                    if game.phase == .flying { pitch.turn(heading: game.heading); crownFocus = true }
                 }
 
             HStack(spacing: 3) {
@@ -158,7 +158,7 @@ struct FlightView: View {
                 .font(.system(size: 16, weight: .heavy, design: .monospaced))
                 .foregroundStyle(game.phase == .lost ? Color.red : green)
             if game.phase == .ready {
-                Text("Crown: up / down\nPause to level out.")
+                Text("Crown: up / down\nTap sky to turn.")
                 Text("Protect your airfield.\nLand to repair and refuel.")
             } else if game.phase == .cleared {
                 Text(Level.all[game.level+1].name)

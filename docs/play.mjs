@@ -1,4 +1,4 @@
-import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=043';
+import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=044';
 let game=new FlightGame(), pitch=new Pitch(), last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);
@@ -34,10 +34,13 @@ for(const id of ['up','down']){
   for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>{held.delete(id);pitch.direction=0});
   b.addEventListener('click',e=>{if(e.detail===0&&game.phase==='flying'){pitch.direction=0;pitch.move(id==='up'?15:-15,game.heading,performance.now())}})
 }
+function turn(){if(game.phase==='flying')pitch.turn(game.heading)}
+canvas.addEventListener('click',turn);
 window.addEventListener('keydown',e=>{
-  if(!['ArrowUp','ArrowDown','Space','KeyB','KeyL','Enter'].includes(e.code))return;
+  if(!['ArrowUp','ArrowDown','Space','KeyB','KeyL','KeyT','Enter'].includes(e.code))return;
   if(e.target instanceof HTMLButtonElement&&['Space','Enter'].includes(e.code))return;
   e.preventDefault(); if(e.code==='Enter'&&!e.repeat)launch();
+  if(e.code==='KeyT'&&!e.repeat)turn();
   if(e.code==='KeyL'&&!e.repeat)land();keys.add(e.code)
 });
 window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code.startsWith('Arrow'))pitch.direction=0});
@@ -116,7 +119,7 @@ function render(){
   if(!flying){
     $('panelKicker').textContent=game.phase==='won'?'CAMPAIGN COMPLETE':game.phase==='cleared'?'MISSION COMPLETE':game.phase==='lost'?'MISSION FAILED':'FLIGHT READY';
     $('panelTitle').textContent=game.phase==='won'?'Victory!':game.phase==='cleared'?'Next: '+LEVELS[game.level+1].name:game.phase==='lost'?(game.lossReason==='base'?'Airfield lost':'Game over'):game.levelName;
-    $('panelText').textContent=game.phase==='ready'?'Clear orange objectives, intercept red raiders, and return home to repair and refuel.':game.score+' points · Best '+best;
+    $('panelText').textContent=game.phase==='ready'?'Clear orange objectives. Tap the sky to turn back and land at the green base.':game.score+' points · Best '+best;
     $('launch').textContent=game.phase==='ready'?'TAKE OFF ↗':game.phase==='cleared'?'NEXT MISSION ↗':'RETRY ↗'
   }
 }
@@ -124,6 +127,7 @@ function frame(now){
   const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
   if(!document.hidden&&game.phase==='flying'){
     const up=keys.has('ArrowUp')||held.has('up'),down=keys.has('ArrowDown')||held.has('down');
+    if(up&&down)pitch.direction=0;
     pitch.move((Number(up)-Number(down))*140*dt,game.heading,now,true);
     if(keys.has('Space'))game.shoot();if(keys.has('KeyB'))game.dropBomb();
     game.step(dt,pitch.command(game.heading,game.p.y,now));

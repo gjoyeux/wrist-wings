@@ -6,11 +6,13 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
-**v0.4.3 — Assisted leveling:** Release to fly level. Near the ceiling the plane gently descends first. Keep holding to loop. The Crown returns to neutral after a short pause.
+**v0.4.4 — Bounded steering:** UP and DOWN climb or dive up to 40°. Tap the flight area or press T for one half-turn.
+
+**v0.4.3 — Assisted leveling:** Release to fly level. Near the ceiling the plane gently descends first. The Crown returns to neutral after a short pause.
 
 **v0.4.2 — Watch preview:** Choose a [Series 10 display](https://support.apple.com/en-la/121202) above the game. The rounded web layout uses 416 × 496 or 374 × 446 pixels including controls and scales down to fit a phone. Switching sizes keeps your flight running.
 
-**v0.4.1 — Up/down controls:** Start a climb or dive facing either way. Hold to loop, then release and press again to steer from the new heading. Pause briefly between Crown gestures.
+**v0.4.1 — Up/down controls:** Start a climb or dive facing either way. Pause briefly between Crown gestures.
 
 **v0.4 — Dynamic weather:** Rain, snow and dust storms arrive in waves in the three locations, with gentle gusts that affect the plane and readable weather indicators.
 
@@ -28,7 +30,7 @@ Take off from your airfield, fly over an illustrated scrolling landscape, clear 
 | Drop bomb | Bomb button | B or Bomb button |
 | Land | Base button when available | L or Base button when available |
 
-Turn through 180 degrees to fly back. To land, approach the green runway at a low altitude and near-horizontal heading. The game freezes when the watch display is inactive or a web tab is hidden.
+Tap the flight area to fly back. To land, approach the green runway at a low altitude and near-horizontal heading. The game freezes when the watch display is inactive or a web tab is hidden.
 
 ## Native watchOS edition
 

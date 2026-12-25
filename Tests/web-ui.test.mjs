@@ -36,7 +36,10 @@ test('web entry point renders the real campaign and accepts button input',async(
  const key=(event,code)=>window.listeners[event]({code,preventDefault(){}});
  key('keydown','ArrowUp');
  advance(2);assert.ok(angle<-.25);
- advance(22);assert.ok(Math.cos(angle)<-.9);
+ advance(22);assert.ok(Math.cos(angle)>.75);
+ key('keyup','ArrowUp');
+ key('keydown','KeyT');key('keyup','KeyT');
+ advance(24);assert.ok(Math.cos(angle)<-.9);
  key('keyup','ArrowUp');
  const before=Math.sin(angle);
  get('up').listeners.pointerdown({pointerId:1,preventDefault(){}});
@@ -47,4 +50,12 @@ test('web entry point renders the real campaign and accepts button input',async(
  assert.ok(Math.sin(angle)>high);
  key('keyup','ArrowDown');
  advance(12);assert.ok(Math.abs(Math.sin(angle))<.001);assert.ok(Math.cos(angle)<0);
+
+ get('flight').listeners.click();advance(24);
+ assert.ok(Math.cos(angle)>.999);
+ for(let i=0;i<8;i++){
+  const code=i%2?'ArrowDown':'ArrowUp';
+  key('keydown',code);advance(25);key('keyup',code);
+  assert.ok(Math.cos(angle)>.75);
+ }
 });

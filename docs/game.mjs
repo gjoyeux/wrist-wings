@@ -9,7 +9,20 @@ export class Pitch {
  direction=0;
  last=-Infinity;
  launching=true;
+ turnSide=0;
+ turn(heading){
+  if(this.turnSide)return;
+  this.turnSide=uprightFlip(heading);
+  this.direction=0;
+  this.launching=false;
+ }
  command(heading,y,now){
+  if(this.turnSide){
+   const right=this.turnSide>0;
+   if(uprightFlip(heading)===this.turnSide)return right?120:60;
+   if(Math.abs(Math.sin(heading))>.001)return right?180:0;
+   this.turnSide=0;
+  }
   if(this.direction && (this.held || now-this.last<180))return this.target;
   if(this.launching && y>96)return this.target;
   this.launching=false;
@@ -18,7 +31,7 @@ export class Pitch {
   return uprightFlip(heading)>0 ? -dive : 180+dive;
  }
  move(delta,heading,now,held=false){
-  if(!delta)return;
+  if(!delta||this.turnSide)return;
   this.launching=false;
   const current=-heading*180/Math.PI;
   if(this.direction!==Math.sign(delta)||held!==this.held||(!held&&now-this.last>=180)){
@@ -29,7 +42,9 @@ export class Pitch {
   this.held=held;
   this.last=now;
   const lead=wrap((this.target-current)*Math.PI/180)*180/Math.PI;
-  this.target=current+clamp(lead+this.side*delta,-30,30);
+  const level=this.side>0?0:180;
+  const offset=wrap((current-level)*Math.PI/180)*180/Math.PI;
+  this.target=level+clamp(offset+clamp(lead+this.side*delta,-30,30),-40,40);
  }
 }
 // Fictional, bounded arcade weather; only affects player translation, not projectiles.

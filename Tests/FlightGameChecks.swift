@@ -14,8 +14,9 @@ struct FlightGameChecks {
                     if next < -180 { next += 360 }
                     pitch.rotate(from: raw, to: next, heading: h, now: Double(i) * 0.04)
                     let angle = -pitch.target * Double.pi / 180
-                    let expected = FlightGame.uprightFlip(start) * sin(delta * Double.pi / 180)
-                    precondition(abs(sin(angle - h) + expected) < 1e-8)
+                    let expected = min(40.0, Double(i+1)*5)
+                    precondition(abs(cos(angle - start) - cos(expected * Double.pi / 180)) < 1e-8)
+                    precondition(sin(angle) * delta < 0)
                     h = atan2(sin(angle), cos(angle))
                     raw = next
                 }
@@ -37,6 +38,17 @@ struct FlightGameChecks {
                 plane.step(1.0/30, crownDegrees: target)
             }
             precondition(plane.p.y >= 26 && abs(sin(plane.heading)) < 0.001)
+        }
+        var turn = Pitch()
+        var pilot = FlightGame()
+        pilot.launch()
+        for side in [-1.0, 1.0] {
+            turn.turn(heading: pilot.heading)
+            for i in 0..<45 {
+                let target = turn.command(heading: pilot.heading, y: pilot.p.y, now: Double(i)/30)
+                pilot.step(1.0/30, crownDegrees: target)
+            }
+            precondition(cos(pilot.heading) * side > 0.999)
         }
         var g = FlightGame()
         precondition(g.phase == .ready && g.remaining == 3 && g.lives == 3)

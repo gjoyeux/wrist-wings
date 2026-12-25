@@ -74,14 +74,14 @@ test('weather cycle, bounded drift and paused flight',()=>{
  g.phase='ready';const elapsed=g.elapsed;g.step(.05,0);assert.equal(g.elapsed,elapsed);
 });
 
-test('pitch follows facing on new gestures and stays continuous through loops',()=>{
+test('sustained pitch stays within 40 degrees in either direction',()=>{
  for(const side of [0,Math.PI])for(const delta of [-5,5]){
   const p=new Pitch();
   let h=side;
   for(let i=0;i<72;i++){
    p.move(delta,h,i*40);
    const next=-p.target*Math.PI/180;
-   assert.ok(Math.abs(Math.sin(next-h)+Math.sign(Math.cos(side))*Math.sin(delta*Math.PI/180))<1e-8);
+   assert.ok(Math.cos(next-side)>.76 && Math.sin(next)*delta<0);
    h=Math.atan2(Math.sin(next),Math.cos(next));
   }
   p.move(delta,side+Math.PI,4000);
@@ -98,4 +98,21 @@ test('neutral clears the ceiling in either direction and settles level',()=>{
   assert.ok(g.p.y>=26 && Math.abs(Math.sin(g.heading))<.001);
   assert.equal(uprightFlip(g.heading),uprightFlip(heading));
  }
+});
+test('play all missions at 30 Hz using only launch, pitch, fire and bomb inputs',()=>{
+ const g=new FlightGame();
+ for(const drops of [[175,300,398,408],[186,340,397,407,477],[99,166,176,257,331,404,414,473]]){
+  g.launch();
+  const pitch=new Pitch();
+  for(let i=0;i<540 && g.phase==='flying';i++){
+   if(i<72)pitch.move(140/30,g.heading,i*1000/30,true);
+   else {pitch.direction=0;g.shoot()}
+   if(drops.includes(i))g.dropBomb();
+   g.step(1/30,pitch.command(g.heading,g.p.y,i*1000/30));
+  }
+  assert.equal(g.remaining,0);
+ }
+ assert.equal(g.phase,'won');
+ assert.equal(g.lives,3);
+ assert.equal(g.score,1500);
 });
