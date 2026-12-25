@@ -43,18 +43,18 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 
 | Requirement | Swift harness | JS tests | Real hardware |
 |---|---|---|---|
-| Launch, steer, reload | Included | Included | Pending |
-| Objective HP / victory | Included | Included | Pending |
-| Life depletion | Included | Included | Pending |
-| Invalid delta and suspension | Included | Included | Pending |
-| Campaign, terrain, turret and sprite loop | Included | Included | Pending |
-| UI / inputs / layout | Xcode build pending | v0.2 DOM-stub and live browser launch/fire/bomb smoke tests passed | Pending |
+| Launch, steer, reload | Passed | Passed | Pending |
+| Objective HP / victory | Passed | Passed | Pending |
+| Life depletion | Passed | Passed | Pending |
+| Invalid delta and suspension | Passed | Passed | Pending |
+| Campaign, terrain, turret and sprite loop | Passed | Passed | Pending |
+| UI / inputs / layout | Unsigned watchOS simulator build passed; UI runtime pending | v0.2 DOM-stub and live browser launch/fire/bomb smoke tests passed | Pending |
 
 ### Current verification (2026-12-25)
 
 - Code commit `672dfb0`: six JavaScript tests and project structure check passed in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51820240493).
 - GitHub Pages root redirects to the game. The deployed v0.2 was visually checked: Green Valley scene, redesigned sprite, take-off, fuel, fire and bomb counters. Full campaign progression and looping were checked in JavaScript tests, not played end-to-end in the live browser.
-- watchOS build is queued; real-device validation remains pending.
+- Swift core checks and the unsigned watchOS simulator application build both passed in the same GitHub Actions run. Simulator runtime and real-device validation remain pending.
 
 ## Future work
 
