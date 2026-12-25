@@ -43,12 +43,18 @@ struct FlightGameChecks {
         var pilot = FlightGame()
         pilot.launch()
         for side in [-1.0, 1.0] {
-            turn.turn(heading: pilot.heading)
-            for i in 0..<45 {
-                let target = turn.command(heading: pilot.heading, y: pilot.p.y, now: Double(i)/30)
+            let initialY = pilot.p.y
+            precondition(pilot.beginTurn() && !pilot.beginTurn())
+            turn = Pitch(launching: false)
+            for i in 0..<18 {
+                let target = turn.command(heading: pilot.steeringHeading, y: pilot.p.y, now: Double(i)/30)
                 pilot.step(1.0/30, crownDegrees: target)
             }
-            precondition(cos(pilot.heading) * side > 0.999)
+            precondition(cos(pilot.heading) * side > 0.999 && pilot.p.y == initialY && pilot.turnSide == 0)
+            turn.rotate(from:175,to:-175,heading:pilot.heading,now:1)
+            let up = turn.command(heading:pilot.heading,y:pilot.p.y,now:1)
+            pilot.step(1.0/30,crownDegrees:up)
+            precondition(pilot.p.y < initialY)
         }
         var g = FlightGame()
         precondition(g.phase == .ready && g.remaining == 3 && g.lives == 3)

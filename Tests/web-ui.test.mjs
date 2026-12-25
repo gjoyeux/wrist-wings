@@ -57,7 +57,14 @@ test('web entry point renders the real campaign and accepts button input',async(
  key('keyup','ArrowDown');
  advance(12);assert.ok(Math.abs(Math.sin(angle))<.001);assert.ok(Math.cos(angle)<0);
 
- get('turn').listeners.click();advance(24);
+ key('keydown','ArrowDown');
+ get('down').listeners.pointerdown({pointerId:2,preventDefault(){}});
+ get('turn').listeners.click();advance(6);
+ window.listeners.keydown({code:'ArrowDown',repeat:true,preventDefault(){}});
+ key('keydown','ArrowUp');advance(9);
+ assert.ok(Math.sin(angle)<-.2);
+ key('keyup','ArrowUp');key('keyup','ArrowDown');
+ get('down').listeners.pointercancel();advance(9);
  assert.ok(Math.cos(angle)>.999);
  for(let i=0;i<8;i++){
   const code=i%2?'ArrowDown':'ArrowUp';

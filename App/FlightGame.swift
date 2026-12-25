@@ -123,6 +123,18 @@ struct FlightGame {
         }
         resetPlane()
     }
+    private(set) var turnTime = 0.0
+    private(set) var turnSide = 0.0
+    var steeringHeading: Double {
+        turnSide == 0 ? heading : (turnSide > 0 ? Double.pi : 0)
+    }
+    mutating func beginTurn() -> Bool {
+        guard phase == .flying, turnSide == 0 else { return false }
+        turnSide = Self.uprightFlip(heading)
+        turnTime = 0
+        heading = turnSide > 0 ? 0 : .pi
+        return true
+    }
     mutating func launch() {
         if phase == .cleared {
             level += 1; loadLevel(); phase = .ready
@@ -130,19 +142,19 @@ struct FlightGame {
         guard phase == .ready else { return }
         phase = .flying
         p = V2(x: Self.runway, y: 126)
-        heading = -0.16
+        turnSide = 0; heading = -0.16
         immunity = 1.5
     }
     mutating func land() -> Bool {
         guard canLand else { return false }
-        phase = .servicing; service = 3; heading = 0; shots.removeAll()
+        phase = .servicing; service = 3; turnSide = 0; heading = 0; shots.removeAll()
         p = V2(x:Self.runway,y:132)
         return true
     }
     mutating private func resetPlane() {
         p = V2(x: Self.runway, y: Self.groundY-10)
         health = 3
-        heading = 0; fuel = 100; ammo = 50; bombs = 8; shots.removeAll()
+        turnSide = 0; heading = 0; fuel = 100; ammo = 50; bombs = 8; shots.removeAll()
         cooldown = 0; bombCooldown = 0; immunity = 0
     }
     mutating func crash() {
@@ -186,13 +198,23 @@ struct FlightGame {
         guard phase == .flying, delta.isFinite, crownDegrees.isFinite else { return }
         let dt = min(max(delta, 0), 0.05)
         elapsed += dt; cooldown -= dt; bombCooldown -= dt; immunity -= dt
-        let target = -crownDegrees * .pi / 180
-        let error = Self.wrap(target-heading)
-        heading = Self.wrap(heading + min(max(error, -4.2*dt), 4.2*dt))
-        let speed = 46.0 + sin(heading)*5
-        let w = weather
-        p = p+V2(x: cos(heading)*speed+w.dx, y: sin(heading)*speed+w.dy)*dt
-        p.x = min(max(p.x, 18), Self.worldWidth-18); p.y = max(16,p.y)
+        if turnSide != 0 {
+            let start = turnTime
+            turnTime = min(0.6, start + dt)
+            let omega = Double.pi / 0.6
+            let dx = turnSide * 46 * (sin(omega * turnTime) - sin(omega * start)) / omega
+            p.x = min(max(p.x + dx, 18), Self.worldWidth-18)
+            if turnTime >= 0.3 - 1e-9 { heading = steeringHeading }
+            if turnTime >= 0.6 - 1e-9 { turnSide = 0 }
+        } else {
+            let target = -crownDegrees * .pi / 180
+            let error = Self.wrap(target-heading)
+            heading = Self.wrap(heading + min(max(error, -4.2*dt), 4.2*dt))
+            let speed = 46.0 + sin(heading)*5
+            let w = weather
+            p = p+V2(x: cos(heading)*speed+w.dx, y: sin(heading)*speed+w.dy)*dt
+            p.x = min(max(p.x, 18), Self.worldWidth-18); p.y = max(16,p.y)
+        }
         fuel = max(0, fuel-dt)
         if p.y >= ground(p.x)-5 {
             if abs(p.x-Self.runway) < 52 && abs(sin(heading)) < 0.6 && land() { return }; damage()
@@ -296,22 +318,9 @@ struct Pitch {
     private var side = 1.0
     private var last = -Double.infinity
     private var launching = true
-    private var turnSide = 0.0
-
-    mutating func turn(heading: Double) {
-        guard turnSide == 0 else { return }
-        turnSide = FlightGame.uprightFlip(heading)
-        direction = 0
-        launching = false
-    }
+    init(launching: Bool = true) { self.launching = launching }
 
     mutating func command(heading: Double, y: Double, now: Double) -> Double {
-        if turnSide != 0 {
-            let right = turnSide > 0
-            if FlightGame.uprightFlip(heading) == turnSide { return right ? 120 : 60 }
-            if abs(sin(heading)) > 0.001 { return right ? 180 : 0 }
-            turnSide = 0
-        }
         if direction != 0 && now - last < 0.18 { return target }
         if launching && y > 96 { return target }
         launching = false
@@ -324,7 +333,7 @@ struct Pitch {
         var delta = new - old
         if delta > 180 { delta -= 360 }
         if delta < -180 { delta += 360 }
-        guard delta != 0, turnSide == 0 else { return }
+        guard delta != 0 else { return }
         launching = false
         let sign = delta > 0 ? 1.0 : -1.0
         let current = -heading * 180 / Double.pi

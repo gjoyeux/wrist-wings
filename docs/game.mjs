@@ -9,20 +9,8 @@ export class Pitch {
  direction=0;
  last=-Infinity;
  launching=true;
- turnSide=0;
- turn(heading){
-  if(this.turnSide)return;
-  this.turnSide=uprightFlip(heading);
-  this.direction=0;
-  this.launching=false;
- }
+ constructor(launching=true){this.launching=launching}
  command(heading,y,now){
-  if(this.turnSide){
-   const right=this.turnSide>0;
-   if(uprightFlip(heading)===this.turnSide)return right?120:60;
-   if(Math.abs(Math.sin(heading))>.001)return right?180:0;
-   this.turnSide=0;
-  }
   if(this.direction && (this.held || now-this.last<180))return this.target;
   if(this.launching && y>96)return this.target;
   this.launching=false;
@@ -31,7 +19,7 @@ export class Pitch {
   return uprightFlip(heading)>0 ? -dive : 180+dive;
  }
  move(delta,heading,now,held=false){
-  if(!delta||this.turnSide)return;
+  if(!delta)return;
   this.launching=false;
   const current=-heading*180/Math.PI;
   if(this.direction!==Math.sign(delta)||held!==this.held||(!held&&now-this.last>=180)){
@@ -73,9 +61,19 @@ export class FlightGame{
  get remaining(){return this.hangars.filter(h=>h.hp>0).length}
  ground(x){return terrainAt(this.level,x)}
  get canLand(){return this.phase==='flying'&&Math.abs(this.p.x-RUNWAY)<=100}
- launch(){if(this.phase==='cleared'){this.level++;this.loadLevel();this.phase='ready'}if(this.phase!=='ready')return;this.phase='flying';this.p={x:RUNWAY,y:126};this.heading=-.16;this.immunity=1.5}
- resetPlane(){this.p={x:RUNWAY,y:GROUND-10};this.health=3;this.heading=0;this.fuel=100;this.ammo=50;this.bombs=8;this.shots=[];this.cooldown=0;this.bombCooldown=0;this.immunity=0}
- land(){if(!this.canLand)return false;this.phase='servicing';this.service=3;this.p={x:RUNWAY,y:132};this.heading=0;this.shots=[];return true}
+ turnSide=0;
+ turnTime=0;
+ get steeringHeading(){return this.turnSide ? (this.turnSide>0?Math.PI:0) : this.heading}
+ beginTurn(){
+  if(this.phase!=='flying'||this.turnSide)return false;
+  this.turnSide=uprightFlip(this.heading);
+  this.turnTime=0;
+  this.heading=this.turnSide>0?0:Math.PI;
+  return true;
+ }
+ launch(){if(this.phase==='cleared'){this.level++;this.loadLevel();this.phase='ready'}if(this.phase!=='ready')return;this.phase='flying';this.p={x:RUNWAY,y:126};this.turnSide=0;this.heading=-.16;this.immunity=1.5}
+ resetPlane(){this.p={x:RUNWAY,y:GROUND-10};this.health=3;this.turnSide=0;this.heading=0;this.fuel=100;this.ammo=50;this.bombs=8;this.shots=[];this.cooldown=0;this.bombCooldown=0;this.immunity=0}
+ land(){if(!this.canLand)return false;this.phase='servicing';this.service=3;this.p={x:RUNWAY,y:132};this.turnSide=0;this.heading=0;this.shots=[];return true}
  damage(){if(this.phase!=='flying'||this.immunity>0)return false;this.health--;this.spark(this.p);this.immunity=1.1;if(this.health<=0)this.crash();return true}
  spark(p){this.sparks.push({p:{...p},life:.45})}
  crash(){if(this.phase!=='flying')return;this.lives--;this.spark(this.p);if(this.lives<=0){this.phase='lost';this.lossReason='aircraft';this.shots=[]}else{this.resetPlane();this.phase='ready'}}
@@ -90,8 +88,22 @@ export class FlightGame{
   }
   if(this.phase!=='flying'||!Number.isFinite(delta)||!Number.isFinite(crownDegrees))return;
   const dt=clamp(delta,0,.05);this.elapsed+=dt;this.cooldown-=dt;this.bombCooldown-=dt;this.immunity-=dt;
-  const target=-crownDegrees*Math.PI/180;this.heading=wrap(this.heading+clamp(wrap(target-this.heading),-4.2*dt,4.2*dt));
-  const speed=46+Math.sin(this.heading)*5,w=this.weather;this.p.x=clamp(this.p.x+(Math.cos(this.heading)*speed+w.dx)*dt,18,WORLD-18);this.p.y=Math.max(16,this.p.y+(Math.sin(this.heading)*speed+w.dy)*dt);this.fuel=Math.max(0,this.fuel-dt);
+  if(this.turnSide){
+   const start=this.turnTime;
+   this.turnTime=Math.min(.6,start+dt);
+   const omega=Math.PI/.6;
+   const dx=this.turnSide*46*(Math.sin(omega*this.turnTime)-Math.sin(omega*start))/omega;
+   this.p.x=clamp(this.p.x+dx,18,WORLD-18);
+   if(this.turnTime>=.3-1e-9)this.heading=this.steeringHeading;
+   if(this.turnTime>=.6-1e-9)this.turnSide=0;
+  }else{
+   const target=-crownDegrees*Math.PI/180;
+   this.heading=wrap(this.heading+clamp(wrap(target-this.heading),-4.2*dt,4.2*dt));
+   const speed=46+Math.sin(this.heading)*5,w=this.weather;
+   this.p.x=clamp(this.p.x+(Math.cos(this.heading)*speed+w.dx)*dt,18,WORLD-18);
+   this.p.y=Math.max(16,this.p.y+(Math.sin(this.heading)*speed+w.dy)*dt);
+  }
+  this.fuel=Math.max(0,this.fuel-dt);
   if(this.p.y>=this.ground(this.p.x)-5){if(Math.abs(this.p.x-RUNWAY)<52&&Math.abs(Math.sin(this.heading))<.6&&this.land())return;this.damage();if(this.phase!=='flying')return;this.p.y=this.ground(this.p.x)-15;this.heading=Math.cos(this.heading)>=0?-.45:Math.PI+.45}if(this.fuel<=0){this.crash();return}
   const base=this.hangars.find(h=>!h.kind&&h.hp>0);
   if(!this.tanks.length){

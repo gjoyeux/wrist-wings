@@ -1,6 +1,6 @@
 # Wrist Wings — cross-platform game specification
 
-**Version:** 0.5.1 · **Status:** implemented prototype; watchOS device validation pending.
+**Version:** 0.5.2 · **Status:** implemented prototype; watchOS device validation pending.
 
 ## Goals and non-goals
 
@@ -40,7 +40,7 @@ A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's 
 
 Neutral steering: after launch, climb at 8° until y ≤ 96 or first input. On key or pointer release, or after 180 ms of wheel or Crown inactivity, target level flight in the current direction at the existing turn rate. Below y=26 (near the ceiling), aim 18° down until clear. UP and DOWN are limited to ±40° around the current horizontal direction. Web turns at 120°/s under keyboard or touch input, accelerating to 220°/s while correcting pitch toward level. Crown and wheel use relative deltas with at most 30° lead and shortest signed wrap across ±180°. Opposing held inputs cancel.
 
-Use TURN, tap the flight area or press T once on web to reverse direction. Fly an upward arc via a 120° waypoint relative to level, then settle on the opposite horizontal heading. Ignore pitch and repeated turn requests during this maneuver. One request produces one reversal. No automatic looping. Test sustained and alternating inputs in both directions.
+Use TURN, tap the flight area or press T once on web to reverse direction. Turn in depth over 0.6 active seconds. Project a horizontal half-circle at constant altitude, with foreshortening, visible wing span and a rear view at midpoint. Reverse facing once at midpoint. Suspend weather drift during the arc, keep collisions and mission time active. Finish level even when starting from a dive or climb. Ignore repeated TURN during the arc. Clear previous pitch intent, held arrows and touches on entry. New pitch input uses the exit direction and applies after the turn if still active. Verify both directions at the ceiling and near terrain, with stale DOWN, key repeat, pointer cancellation and Crown wrap.
 
 Web preview: the rounded Series 10 display includes HUD and controls at 416 × 496 (46 mm default) or 374 × 446 (42 mm). Scale down uniformly on narrow screens. Keep 160 world units vertically and derive camera width from the flight area as in Swift. Changing size preserves the flight.
 

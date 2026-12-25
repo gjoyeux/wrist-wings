@@ -172,3 +172,20 @@ test('cruise, fuel and recovery from full pitch',()=>{
  g.p={x:8,y:10};g.step(.01,0);assert.deepEqual(g.p,{x:18,y:16});
  g.p.x=1112;g.step(.01,0);assert.equal(g.p.x,1102);
 });
+
+test('one depth turn holds altitude and accepts immediate pitch on either exit',()=>{
+ for(const heading of [-.6,Math.PI-.6])for(const y of [16,68,124])for(const hz of [20,30,60]){
+  const g=new FlightGame();g.launch();g.heading=heading;g.p={x:100,y};g.elapsed=5;
+  assert.ok(g.beginTurn());assert.ok(!g.beginTurn());
+  for(let i=0;i<hz*.6;i++){
+   g.step(1/hz,-40);
+   assert.equal(g.p.y,y);
+  }
+  assert.equal(g.turnSide,0);assert.ok(Math.abs(g.p.x-100)<1e-6);
+  assert.equal(uprightFlip(g.heading),-uprightFlip(heading));
+  const p=new Pitch(false);
+  p.move(y===16?-12:12,g.heading,700,true);
+  g.step(1/hz,p.command(g.heading,y,700));
+  assert.ok(y===16?g.p.y>y:g.p.y<y);
+ }
+});

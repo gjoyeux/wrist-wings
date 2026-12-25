@@ -71,10 +71,10 @@ struct FlightView: View {
                                       sensitivity: .medium, isContinuous: true, isHapticFeedbackEnabled: false)
                 .onChange(of: crown) { old, new in
                     guard game.phase == .flying, scenePhase == .active, !dimmed else { return }
-                    pitch.rotate(from: old, to: new, heading: game.heading, now: ProcessInfo.processInfo.systemUptime)
+                    pitch.rotate(from: old, to: new, heading: game.steeringHeading, now: ProcessInfo.processInfo.systemUptime)
                 }
                 .onTapGesture {
-                    if game.phase == .flying { pitch.turn(heading: game.heading); crownFocus = true }
+                    if game.phase == .flying { turnAround() }
                 }
 
             HStack(spacing: 3) {
@@ -86,7 +86,7 @@ struct FlightView: View {
                         game.dropBomb(); crownFocus = true
                     }.disabled(game.bombs == 0)
                     control("TURN", value: "↶", tint: .cyan) {
-                        pitch.turn(heading: game.heading); crownFocus = true
+                        turnAround()
                     }
                     control("LAND", value: "↓", tint: green) {
                             if game.land() { crown = 0; WKInterfaceDevice.current().play(.success) }
@@ -128,7 +128,7 @@ struct FlightView: View {
             let oldLives = game.lives
             let oldRemaining = game.remaining
             let oldHealth = game.health; let oldBase = game.baseHP; let oldRaid = game.raid != nil
-            let command = pitch.command(heading: game.heading, y: game.p.y, now: ProcessInfo.processInfo.systemUptime)
+            let command = pitch.command(heading: game.steeringHeading, y: game.p.y, now: ProcessInfo.processInfo.systemUptime)
             game.step(dt, crownDegrees: command)
             if game.score > record { record = game.score }
             if game.lives < oldLives || game.baseHP < oldBase { WKInterfaceDevice.current().play(.failure) }
@@ -146,6 +146,11 @@ struct FlightView: View {
                 Capsule().fill(i < value ? tint : Color.gray.opacity(0.35)).frame(width: 8, height: 5)
             }
         }.accessibilityLabel("\(title), \(value) of 3")
+    }
+
+    private func turnAround() {
+        if game.beginTurn() { pitch = Pitch(launching: false) }
+        crownFocus = true
     }
 
     private func control(_ title: String, value: String, tint: Color, action: @escaping () -> Void) -> some View {
