@@ -246,3 +246,28 @@ struct FlightGame {
     }
     private func distance(_ a: V2, _ b: V2) -> Double { hypot(a.x-b.x, a.y-b.y) }
 }
+
+struct Pitch {
+    private(set) var target = 8.0
+    private var direction = 0.0
+    private var side = 1.0
+    private var last = -Double.infinity
+
+    mutating func rotate(from old: Double, to new: Double, heading: Double, now: Double) {
+        var delta = new - old
+        if delta > 180 { delta -= 360 }
+        if delta < -180 { delta += 360 }
+        guard delta != 0 else { return }
+        let sign = delta > 0 ? 1.0 : -1.0
+        let current = -heading * 180 / Double.pi
+        if direction != sign || now - last >= 0.18 {
+            direction = sign
+            side = FlightGame.uprightFlip(heading)
+            target = current
+        }
+        last = now
+        let angle = (target - current) * Double.pi / 180
+        let lead = atan2(sin(angle), cos(angle)) * 180 / Double.pi
+        target = current + min(30, max(-30, lead + side * delta))
+    }
+}

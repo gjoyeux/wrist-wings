@@ -4,6 +4,24 @@ export const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),hi);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const uprightFlip=heading=>Math.cos(heading)<0?-1:1;
+export class Pitch {
+ target=8;
+ direction=0;
+ last=-Infinity;
+ move(delta,heading,now,held=false){
+  if(!delta)return;
+  const current=-heading*180/Math.PI;
+  if(this.direction!==Math.sign(delta)||held!==this.held||(!held&&now-this.last>=180)){
+   this.direction=Math.sign(delta);
+   this.side=uprightFlip(heading);
+   this.target=current;
+  }
+  this.held=held;
+  this.last=now;
+  const lead=wrap((this.target-current)*Math.PI/180)*180/Math.PI;
+  this.target=current+clamp(lead+this.side*delta,-30,30);
+ }
+}
 // Fictional, bounded arcade weather; only affects player translation, not projectiles.
 export function weatherAt(level,elapsed){
  const cycle=((elapsed%24)+24)%24;

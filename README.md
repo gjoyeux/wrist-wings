@@ -6,6 +6,8 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
+**v0.4.1 — Up/down controls:** Start a climb or dive facing either way. Hold to loop, then release and press again to steer from the new heading. Pause briefly between Crown gestures.
+
 **v0.4 — Dynamic weather:** Rain, snow and dust storms arrive in waves in the three locations, with gentle gusts that affect the plane and readable weather indicators.
 
 **v0.3 — Defend your airfield:** Three aircraft HP, a short damage grace period, repairs on landing, three airfield HP and recurring red arcade raiders. Intercept them for bonus points; losing the home airfield ends the game. The redesigned profile has one visible main wheel and a tail skid.
@@ -17,7 +19,7 @@ Take off from your airfield, fly over an illustrated scrolling landscape, clear 
 | Action | Apple Watch | Web |
 |---|---|---|
 | Start / restart | Take off button | Take off button, Enter |
-| Pitch / turn | Digital Crown | Hold ← / → or on-screen turn controls; scroll over the game |
+| Climb / dive | Digital Crown increase / decrease | Hold ↑ / ↓ or UP / DOWN; scroll over the game |
 | Fire | Fire button | Space or Fire button |
 | Drop bomb | Bomb button | B or Bomb button |
 | Land | Base button when available | L or Base button when available |

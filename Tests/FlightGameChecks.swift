@@ -3,6 +3,28 @@ import Foundation
 @main
 struct FlightGameChecks {
     static func main() {
+        for start in [0.0, Double.pi] {
+            for delta in [-5.0, 5.0] {
+                var pitch = Pitch()
+                var h = start
+                var raw = 175.0
+                for i in 0..<72 {
+                    var next = raw + delta
+                    if next > 180 { next -= 360 }
+                    if next < -180 { next += 360 }
+                    pitch.rotate(from: raw, to: next, heading: h, now: Double(i) * 0.04)
+                    let angle = -pitch.target * Double.pi / 180
+                    let expected = FlightGame.uprightFlip(start) * sin(delta * Double.pi / 180)
+                    precondition(abs(sin(angle - h) + expected) < 1e-8)
+                    h = atan2(sin(angle), cos(angle))
+                    raw = next
+                }
+                pitch.rotate(from: 0, to: delta, heading: start + .pi, now: 4)
+                precondition(sin(-pitch.target * Double.pi / 180) * delta < 0)
+                pitch = Pitch()
+                precondition(pitch.target == 8)
+            }
+        }
         var g = FlightGame()
         precondition(g.phase == .ready && g.remaining == 3 && g.lives == 3)
         g.shoot(); g.dropBomb()

@@ -1,6 +1,6 @@
 # Wrist Wings — cross-platform game specification
 
-**Version:** 0.4.0 · **Status:** implemented prototype; watchOS device validation pending.
+**Version:** 0.4.1 · **Status:** implemented prototype; watchOS device validation pending.
 
 ## Goals and non-goals
 
@@ -12,7 +12,7 @@ A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's 
 - Initial state: READY, three lives, aircraft at green runway x=100, fuel 100, ammunition 50, bombs 8, aircraft HP 3, airfield HP 3, score 0.
 - States: READY → FLYING (launch); FLYING → READY (landing or crash with lives remaining); FLYING → LOST (third lost aircraft or destroyed airfield); FLYING → CLEARED (all objectives removed, more levels available) or WON (final level cleared). New game resets state but preserves local best score.
 - Fixed nominal update 30 Hz on watch, frame-driven on web; time step capped at 0.05 s. No simulation while inactive/hidden. Simulation model independent of renderer.
-- Heading is in radians, positive clockwise. Input is a steering angle in degrees, positive upward, continuous full-circle; turn speed capped at 3.4 rad/s.
+- Heading is in radians, positive clockwise. The engine target is in degrees, positive counterclockwise, continuous full-circle; turn speed capped at 3.4 rad/s.
 - Aircraft moves at 61 ± 8 abstract units/s depending on heading; bounds constrain x and upper altitude. Fuel depletes by 1.35 units/s; an empty tank costs a life. Ground contact away from the runway damages the aircraft and pushes it clear of the terrain.
 - Green runway: within 52 units horizontally, y > 112 and near-horizontal heading (absolute sine < 0.60) enables landing. Successful landing replenishes ammunition, bombs, fuel and aircraft HP (not airfield HP) and returns to READY without losing lives or objective progress.
 - Campaign: Green Valley, Alpine Pass, Desert Canyon. Each has a different piecewise-linear terrain profile, distinct palette, home runway and orange ground objectives. The home strip stays at y=142. Terrain collisions use interpolated ground height, not the decorative background.
@@ -31,9 +31,11 @@ A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's 
 | Control | watchOS | Web |
 |---|---|---|
 | Start / restart | Take Off / Retry | Button / Enter |
-| Steering | Digital Crown continuous rotation | Left/right held, touch controls, scroll |
+| Steering | Digital Crown increase/decrease | ↑/↓ held, UP/DOWN buttons, scroll up/down |
 | Fire / bomb | Tap separate buttons | Space/B, tap buttons |
 | Landing | Base button if available; runway contact | L/Base; runway contact |
+
+At takeoff reset pitch to 8 degrees and clear gesture state. Each new UP gesture reduces heading when facing right and increases it when facing left. DOWN does the opposite. Sample the sprite flip once at gesture start and start from actual heading. Keep turning across both verticals until release or reversal. Keys and touch turn at 140 degrees/s. Wheel and Crown gestures also restart after 180 ms idle. Use the shortest signed Crown delta across ±180 and limit target lead to 30 degrees to prevent runaway turns.
 
 HUD always includes lives, aircraft HP, airfield HP, score and objectives; fuel, remaining ammunition and mini-map during flight. Both versions use original green (player/base), orange (objectives/rivals), red (raider) and themed landscape art.
 

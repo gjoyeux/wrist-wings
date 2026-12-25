@@ -5,6 +5,7 @@ import WatchKit
 struct FlightView: View {
     @State private var game = FlightGame()
     @State private var crown = 0.0
+    @State private var pitch = Pitch()
     @State private var lastTick = Date()
     @FocusState private var crownFocus: Bool
     @Environment(\.scenePhase) private var scenePhase
@@ -65,6 +66,10 @@ struct FlightView: View {
                 .focused($crownFocus)
                 .digitalCrownRotation($crown, from: -180, through: 180, by: 5,
                                       sensitivity: .medium, isContinuous: true, isHapticFeedbackEnabled: false)
+                .onChange(of: crown) { old, new in
+                    guard game.phase == .flying, scenePhase == .active, !dimmed else { return }
+                    pitch.rotate(from: old, to: new, heading: game.heading, now: ProcessInfo.processInfo.systemUptime)
+                }
                 .onTapGesture {
                     if game.phase == .flying { crownFocus = true }
                 }
@@ -86,7 +91,7 @@ struct FlightView: View {
                 } else {
                     Button {
                         if game.phase == .won || game.phase == .lost { game = FlightGame() }
-                        crown = 8
+                        pitch = Pitch()
                         game.launch()
                         lastTick = Date()
                         crownFocus = true
@@ -115,7 +120,7 @@ struct FlightView: View {
             let oldLives = game.lives
             let oldRemaining = game.remaining
             let oldHealth = game.health; let oldBase = game.baseHP; let oldRaid = game.raid != nil
-            game.step(dt, crownDegrees: crown)
+            game.step(dt, crownDegrees: pitch.target)
             if game.score > record { record = game.score }
             if game.lives < oldLives || game.baseHP < oldBase { WKInterfaceDevice.current().play(.failure) }
             else if game.health < oldHealth || (!oldRaid && game.raid != nil) { WKInterfaceDevice.current().play(.notification) }
@@ -152,7 +157,7 @@ struct FlightView: View {
                 .font(.system(size: 16, weight: .heavy, design: .monospaced))
                 .foregroundStyle(game.phase == .lost ? Color.red : green)
             if game.phase == .ready {
-                Text("Turn the Crown\nto steer your plane.")
+                Text("Crown: up / down\nKeep turning to loop.")
                 Text("Protect your airfield.\nLand to repair and refuel.")
             } else if game.phase == .cleared {
                 Text(Level.all[game.level+1].name)

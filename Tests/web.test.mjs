@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FlightGame,LEVELS,terrainAt,uprightFlip,weatherAt} from '../docs/game.mjs';
+import {Pitch,FlightGame,LEVELS,terrainAt,uprightFlip,weatherAt} from '../docs/game.mjs';
 test('launch, steer, fuel and reload',()=>{
  const g=new FlightGame();
  assert.equal(g.phase,'ready');g.shoot();g.dropBomb();assert.equal(g.ammo,50);assert.equal(g.bombs,8);
@@ -72,4 +72,20 @@ test('weather cycle, bounded drift and paused flight',()=>{
  assert.ok(Math.abs(g.p.x-(200+(61+w.dx)*.01))<1e-8);
  assert.ok(Math.abs(g.p.y-(50+w.dy*.01))<1e-8);
  g.phase='ready';const elapsed=g.elapsed;g.step(.05,0);assert.equal(g.elapsed,elapsed);
+});
+
+test('pitch follows facing on new gestures and stays continuous through loops',()=>{
+ for(const side of [0,Math.PI])for(const delta of [-5,5]){
+  const p=new Pitch();
+  let h=side;
+  for(let i=0;i<72;i++){
+   p.move(delta,h,i*40);
+   const next=-p.target*Math.PI/180;
+   assert.ok(Math.abs(Math.sin(next-h)+Math.sign(Math.cos(side))*Math.sin(delta*Math.PI/180))<1e-8);
+   h=Math.atan2(Math.sin(next),Math.cos(next));
+  }
+  p.move(delta,side+Math.PI,4000);
+  assert.ok(Math.sin(-p.target*Math.PI/180)*delta<0);
+ }
+ assert.equal(new Pitch().target,8);
 });
