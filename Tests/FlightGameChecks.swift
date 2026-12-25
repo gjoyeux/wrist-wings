@@ -133,7 +133,7 @@ struct FlightGameChecks {
         g=FlightGame();g.launch();g.p=V2(x:200,y:50);g.heading=0;g.elapsed=5
         g.step(0.01,crownDegrees:0)
         let w=ArcadeWeather.at(level:0,elapsed:5.01)
-        precondition(abs(g.p.x-(200+(61+w.dx)*0.01))<1e-8 && abs(g.p.y-(50+w.dy*0.01))<1e-8)
+        precondition(abs(g.p.x-(200+(46+w.dx)*0.01))<1e-8 && abs(g.p.y-(50+w.dy*0.01))<1e-8)
         g.phase = .ready;let time=g.elapsed;g.step(0.05,crownDegrees:0);precondition(g.elapsed==time)
         g = FlightGame(); g.launch(); g.p = V2(x:201,y:30); g.heading = 1
         precondition(!g.land()); g.p.x = 200; g.shoot(); g.dropBomb()
@@ -145,13 +145,19 @@ struct FlightGameChecks {
         let parked = g.rivals[0].p
         g.step(0.05,crownDegrees:0)
         precondition(parked.x == 460 && g.rivals[0].p.y < parked.y && g.raid!.y > 100)
-        precondition(g.tanks[0] < 460 && g.tanks[0] > 458)
+        precondition(g.tanks == [460])
+        g.step(0.05,crownDegrees:0); precondition(abs(g.tanks[0]-459.7) < 1e-6)
         g.hangars[1].hp = 0
         g.tanks = [250]
         g.shots = [Shot(id:503,p:V2(x:250,y:g.ground(250)-2),v:V2(x:0,y:0),life:1,bomb:true)]
         g.step(0.01,crownDegrees:0)
         precondition(g.tanks.isEmpty && g.score == 40 && g.rivals[1].hp == 0)
-        g.tanks = [101]; g.baseHP = 1; g.step(0.05,crownDegrees:0)
+        g = FlightGame(); g.launch(); g.tanks = [190.1]; g.baseHP = 1
+        g.step(0.05,crownDegrees:8)
+        precondition(g.tanks == [190] && g.tankWarning && g.pulseX == nil)
+        for _ in 0..<100 { g.step(0.05,crownDegrees:8) }
+        precondition(abs(g.pulseX! - 145) < 1e-6 && g.baseHP == 1)
+        for _ in 0..<20 { g.step(0.05,crownDegrees:8) }
         precondition(g.phase == .lost && g.lossReason == "base")
         print("FlightGame: campaign, terrain, upright sprite and arcade hazard checks passed")
     }

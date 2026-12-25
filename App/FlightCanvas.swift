@@ -91,6 +91,9 @@ struct FlightCanvas: View {
                     box(x+7,y-17,2,5,.brown)
                 } else {box(x-10,y-3,20,3,.gray);box(x-7,y-7,4,4,.gray.opacity(0.6))}
             }
+            if let x = game.pulseX {
+                box(rx(x)-3,127,6,5,.pink); box(rx(x)+3,129,6,2,.white)
+            }
             for tank in game.tanks {
                 let x = rx(tank), y = game.ground(tank)
                 box(x-8,y-4,16,4,.black); box(x-7,y-7,14,4,.pink)

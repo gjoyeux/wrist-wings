@@ -1,4 +1,4 @@
-import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=050';
+import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=051';
 let game=new FlightGame(), pitch=new Pitch(), last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);
@@ -106,6 +106,10 @@ function render(){
     if(h.kind===1){rect(x-9,y-5,18,5,'#4b3432');rect(x-6,y-9,12,4,orange);rect(x-2,y-14,4,9,'#522f30');rect(x-2,y-14,2,5,'#fff0bc');if(h.hp>1)rect(x-7,y-10,14,2,'#bf633e')}
     else {rect(x-11,y-10,22,10,'#995334');rect(x-13,y-12,26,3,orange);rect(x-5,y-7,10,7,'#2a3840');rect(x+7,y-17,2,5,'#7c4131');if(h.hp>1)rect(x-7,y-18,14,6,'#cb8053')}
    }else{rect(x-10,y-3,20,3,'#66757c');rect(x-7,y-7,4,4,'#607075')}}
+  if(game.pulseX!==null){
+    const x=rx(game.pulseX);
+    rect(x-3,127,6,5,'#ff639e');rect(x+3,129,6,2,'#fff');
+  }
   for(const tank of game.tanks){
     const x=rx(tank),y=game.ground(tank),pink='#ff639e';
     rect(x-8,y-4,16,4,'#101523');rect(x-7,y-7,14,4,pink);
@@ -120,7 +124,8 @@ function render(){
   const mapScale=(W-14)/WORLD;rect(7,154,W-14,4,'#060c17');rect(7+RUNWAY*mapScale,154,2,4,green);for(const h of game.hangars.filter(h=>h.hp>0))rect(7+h.x*mapScale,154,2,4,orange);for(const x of game.tanks)rect(7+x*mapScale,152,3,6,"#ff639e");if(game.raid)rect(7+game.raid.p.x*mapScale,152,3,6,'#f32856');rect(7+game.p.x*mapScale,153,2,6,'#fff');
   $('level').textContent=(game.level+1)+'/'+LEVELS.length+' '+game.levelName;$('lives').textContent=game.lives;$('score').textContent=String(game.score).padStart(4,'0');$('remaining').textContent=game.remaining;$('best').textContent=best;$('fuel').value=game.fuel;$('ammo').textContent=game.ammo;$('bombs').textContent=game.bombs;
   $('weatherText').textContent=game.weather.name;$('airHP').value=game.health;$('baseHP').value=game.baseHP;$('airHealthText').textContent=game.health+'/3';$('baseHealthText').textContent=game.baseHP+'/3';
-  $('raidAlert').hidden=!game.raidWarning||game.phase!=='flying';
+  $('raidAlert').hidden=!(game.raidWarning||game.tankWarning)||game.phase!=='flying';
+  $('raidAlert').textContent=game.tankWarning?'TANK · '+Math.ceil(game.tankCountdown)+' s'+(game.raidWarning?' + RAID':''):'⚠ AIRFIELD UNDER THREAT';
   $('heading').textContent=String(Math.round(((-game.heading*180/Math.PI)%360+360)%360)).padStart(3,'0')+'°';
   const flying=game.phase==='flying';$('panel').hidden=flying;$('up').disabled=$('down').disabled=!flying;$('fire').disabled=!flying||game.ammo===0;$('bomb').disabled=!flying||game.bombs===0;$('land').disabled=!game.canLand;
   $('turn').disabled=!flying;
@@ -143,7 +148,9 @@ function frame(now){
   else if(!document.hidden&&game.phase==='flying'){
     const up=keys.has('ArrowUp')||held.has('up'),down=keys.has('ArrowDown')||held.has('down');
     if(up&&down)pitch.direction=0;
-    pitch.move((Number(up)-Number(down))*140*dt,game.heading,now,true);
+    const input=Number(up)-Number(down);
+    const rate=input*Math.sin(game.heading)>0?220:120;
+    pitch.move(input*rate*dt,game.heading,now,true);
     if(keys.has('Space'))game.shoot();if(keys.has('KeyB'))game.dropBomb();
     game.step(dt,pitch.command(game.heading,game.p.y,now));
     if(game.score>best){best=game.score;try{localStorage.setItem('wrist-wings-best',String(best))}catch{}}

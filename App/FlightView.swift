@@ -47,8 +47,8 @@ struct FlightView: View {
                             Text(game.weather.name)
                                 .font(.system(size: 8, weight: .bold, design: .monospaced))
                                 .foregroundStyle(game.weather.name == "CLEAR" ? .white : amber)
-                            if game.raid != nil {
-                                Text("RAID!").foregroundStyle(.pink)
+                            if game.tankWarning || game.raid != nil {
+                                Text(game.tankWarning ? "TANK " + String(Int(ceil(game.tankCountdown))) : "RAID!").foregroundStyle(.pink)
                                     .font(.system(size: 9, weight: .heavy, design: .monospaced))
                             } else if game.canLand {
                                 Text("BASE").foregroundStyle(green)

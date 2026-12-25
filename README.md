@@ -6,7 +6,9 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
-**v0.5 — Airfield defence:** Press TURN to reverse. Enemy patrols launch from hangars as you approach. Watch the pink tank markers on the map. Stop tanks before they reach home for 40 points each. Destroying hangars stops new launches.
+**v0.5.1 — Gentler handling:** Cruise speed drops from 61 to 46, with quicker leveling and more fuel time. A single slow tank stops outside home. A warning precedes its pink pulse. Stop the tank before the pulse lands to save a base HP.
+
+**v0.5 — Airfield defence:** Press TURN to reverse. Enemy patrols launch from hangars as you approach. Watch the pink tank markers on the map. Stop tanks before their pulse lands for 40 points each. Destroying hangars stops new launches.
 
 **v0.4.4 — Bounded steering:** UP and DOWN climb or dive up to 40°. Tap the flight area or press T for one half-turn.
 

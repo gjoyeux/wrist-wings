@@ -69,7 +69,7 @@ test('weather cycle, bounded drift and paused flight',()=>{
  }
  const g=new FlightGame();g.launch();g.p={x:200,y:50};g.heading=0;g.elapsed=5;
  g.step(.01,0);const w=weatherAt(0,5.01);
- assert.ok(Math.abs(g.p.x-(200+(61+w.dx)*.01))<1e-8);
+ assert.ok(Math.abs(g.p.x-(200+(46+w.dx)*.01))<1e-8);
  assert.ok(Math.abs(g.p.y-(50+w.dy*.01))<1e-8);
  g.phase='ready';const elapsed=g.elapsed;g.step(.05,0);assert.equal(g.elapsed,elapsed);
 });
@@ -101,11 +101,11 @@ test('neutral clears the ceiling in either direction and settles level',()=>{
 });
 test('play all missions at 30 Hz using only launch, pitch, fire and bomb inputs',()=>{
  const g=new FlightGame();
- for(const drops of [[175,300,398,408],[186,340,397,407,477],[99,166,176,257,331,404,414,473]]){
+ for(const drops of [[235,397,527,539],[247,449,526,538,630],[129,225,237,340,436,536,548,620]]){
   g.launch();
   const pitch=new Pitch();
-  for(let i=0;i<540 && g.phase==='flying';i++){
-   if(i<72)pitch.move(140/30,g.heading,i*1000/30,true);
+  for(let i=0;i<720 && g.phase==='flying';i++){
+   if(i<96)pitch.move(120/30,g.heading,i*1000/30,true);
    else {pitch.direction=0;g.shoot()}
    if(drops.includes(i))g.dropBomb();
    g.step(1/30,pitch.command(g.heading,g.p.y,i*1000/30));
@@ -114,7 +114,8 @@ test('play all missions at 30 Hz using only launch, pitch, fire and bomb inputs'
  }
  assert.equal(g.phase,'won');
  assert.equal(g.lives,3);
- assert.equal(g.score,1490); // 13 objectives, two raids and one tank
+ assert.equal(g.score,1300); // All 13 objectives
+ assert.equal(g.health,3);
 });
 
 test('assisted landing at altitude locks launch for three seconds',()=>{
@@ -133,14 +134,41 @@ test('patrol and raider climb from intact hangars only',()=>{
  g.hangars[1].hp=0;g.step(.05,0);assert.equal(g.rivals[1].hp,0);
  g.hangars[0].hp=0;g.step(.05,0);assert.equal(r.hp,1);
 });
-test('tanks advance, can be stopped and damage the base only once',()=>{
+test('tank advances slowly, stops, warns and repeats only after cooldown',()=>{
  const g=new FlightGame();g.launch();for(let i=0;i<90;i++)g.step(1/30,8);
- assert.ok(g.tanks[0]<460&&g.tanks[0]>458);
+ assert.deepEqual(g.tanks,[460]);g.step(.05,8);assert.equal(g.tanks[0],459.7);
  for(const bomb of [true,false]){
   g.tanks=[250];g.shots=[{p:{x:250,y:g.ground(250)-2},v:{x:0,y:0},bomb,life:1}];
   g.step(.01,0);assert.equal(g.tanks.length,0);
  }
  assert.equal(g.score,80);
- g.tanks=[101];g.step(.05,0);g.step(.05,0);assert.equal(g.baseHP,2);
- g.baseHP=1;g.tanks=[101];g.step(.05,0);assert.equal(g.phase,'lost');assert.equal(g.lossReason,'base');
+ g.tanks=[190.1];g.step(.05,0);assert.equal(g.tanks[0],190);assert.ok(g.tankWarning);
+ const advance=n=>{while(n--){g.p={x:100,y:60};g.step(.05,0)}};
+ g.raidTimer=100;
+ advance(79);assert.equal(g.pulseX,null);
+ advance(21);assert.ok(Math.abs(g.pulseX-145)<1e-6);
+ advance(19);assert.equal(g.baseHP,3);advance(1);assert.equal(g.baseHP,2);
+ assert.deepEqual(g.tanks,[190]);assert.equal(g.pulseX,null);
+ advance(319);assert.equal(g.baseHP,2);g.baseHP=1;advance(1);
+ assert.equal(g.phase,'lost');assert.equal(g.lossReason,'base');
+});
+
+test('service pauses a visible pulse and stopping the tank cancels damage',()=>{
+ const g=new FlightGame();g.launch();g.tanks=[190];g.tankCountdown=1;
+ assert.ok(g.land());for(let i=0;i<60;i++)g.step(.05,0);
+ assert.equal(g.pulseX,145);g.launch();
+ g.shots=[{p:{x:190,y:138},v:{x:0,y:0},bomb:false,life:1}];
+ for(let i=0;i<30;i++)g.step(.05,8);
+ assert.equal(g.pulseX,null);assert.equal(g.baseHP,3);assert.equal(g.score,40);
+ assert.equal(g.tanks.length,0);
+});
+test('cruise, fuel and recovery from full pitch',()=>{
+ const g=new FlightGame();g.launch();g.heading=0;
+ for(let i=0;i<20;i++)g.step(.05,0);
+ assert.ok(Math.abs(g.p.x-146)<1e-6&&Math.abs(g.fuel-99)<1e-6);
+ g.heading=-40*Math.PI/180;
+ for(let i=0;i<5;i++)g.step(1/30,0);
+ assert.ok(Math.abs(g.heading)<.001);
+ g.p={x:8,y:10};g.step(.01,0);assert.deepEqual(g.p,{x:18,y:16});
+ g.p.x=1112;g.step(.01,0);assert.equal(g.p.x,1102);
 });
