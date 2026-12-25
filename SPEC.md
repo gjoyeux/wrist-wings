@@ -65,6 +65,10 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 | Weather cycle, bounded drift, paused weather | Passed in CI | Passed in CI | Pending |
 | UI / inputs / layout | Unsigned watchOS simulator build passed; runtime pending | DOM-stub smoke test passed in CI; live v0.4.4 campaign completed | Pending |
 
+### Version 0.5.3 verification
+
+Version 0.5.3 (commit `a5f42ce`) passed all 19 web tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51851228125). The deployed browser version was verified for side-view turns, latest-press priority, return to neutral and single activation on a long touch press, including a six-second hold. Physical Series 10 testing and watch simulator runtime remain pending.
+
 ### Version 0.5.1 acceptance
 
 Replay the campaign at 30 Hz for 1,300 objective points, three lives and full aircraft health. Check a full-pitch release within five ticks and a 46-unit straight flight over one calm second. In Green Valley, an uninterrupted first tank stops at 48 seconds, fires at 52 and deals damage at 54. Verify cancellation, pause, repeated pulses and base loss separately.
