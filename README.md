@@ -82,6 +82,8 @@ xcrun swiftc App/FlightGame.swift Tests/FlightGameChecks.swift -o /tmp/wrist-win
 xcodebuild -project WristWings.xcodeproj -scheme WristWings -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
+Version 0.5.0 (commit `a7a4e90`) passed all 15 web tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51842833807). Chromium replayed the published build at 30 simulated frames per second. The 42 mm preview passed TURN, high-altitude LAND and timed service. The 46 mm preview cleared the campaign with 1,490 points and three lives. A separate run verified that a tank reaching home reduced base health from three to two. Watch simulator runtime and physical Series 10 testing remain pending.
+
 The v0.4.4 native Swift core checks, unsigned watchOS simulator build, twelve web tests and project structure check passed in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51841182849). A full live Chromium campaign playthrough completed all three missions with 1,500 points; rapid pitch alternation, refuelling, damage and restart were also checked. Crown feel, haptics and UI on a physical Series 10 still need validation. The web edition can exercise the same core gameplay now.
 
 ## Roadmap
@@ -93,7 +95,7 @@ The v0.4.4 native Swift core checks, unsigned watchOS simulator build, twelve we
 - [x] Aircraft health, base defence, repair on landing and revised biplane silhouette.
 - [x] Native simulator compilation for v0.2.
 - [x] Dynamic weather, bounded arcade gusts and weather HUD.
-- [x] Native v0.4.4 unsigned simulator compilation and core checks.
+- [x] Native v0.5.0 unsigned simulator compilation and core checks.
 - [ ] Native simulator runtime and physical Series 10 validation.
 - [x] Bounded pitch, separate half-turn and automatic levelling.
 - [ ] Tune turn sensitivity and balancing after playtesting.

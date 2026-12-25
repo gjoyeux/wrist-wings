@@ -69,7 +69,9 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 
 Verify both TURN and LAND, including a high approach and a three-second launch lock. Check an intact launch site, cancellation at a destroyed site, tank movement and interception, and a fatal ground attack. Replay the three missions with timed inputs at 30 Hz. The expected total is 1,490 points (13 objectives, two red raiders, one tank). Hardware validation remains pending.
 
-### Current verification (2026-12-25)
+Version 0.5.0 (commit `a7a4e90`) passed all 15 web tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51842833807). Chromium replayed the published build at 30 simulated frames per second. The 42 mm preview passed TURN, high-altitude LAND and timed service. The 46 mm preview cleared the campaign with 1,490 points and three lives. A separate run verified that a tank reaching home reduced base health from three to two. Watch simulator runtime and physical Series 10 testing remain pending.
+
+### Previous verification (2026-12-25)
 
 - v0.4.4, commit `844a1e3`: twelve JavaScript tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation all passed in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51841182849). The deployed Chromium playthrough completed all three missions with 1,500 points; rapid alternating pitch inputs, return/refuelling, damage, life loss and restart were checked. Physical Series 10 testing and watch simulator runtime remain pending.
 
