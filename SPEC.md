@@ -47,18 +47,19 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 
 | Requirement | Swift harness | JS tests | Real hardware |
 |---|---|---|---|
-| Launch, steer, reload | Pending CI | Passed locally | Pending |
-| Objective HP / victory | Pending CI | Passed locally | Pending |
-| Life depletion | Pending CI | Passed locally | Pending |
-| Invalid delta and suspension | Pending CI | Passed locally | Pending |
-| Campaign, terrain, turret and sprite loop | Pending CI | Passed locally | Pending |
-| Aircraft health, landing repairs, airfield raids | Pending CI | Passed locally | Pending |
-| Weather cycle, bounded drift, paused weather | Pending CI | Passed locally | Pending |
-| UI / inputs / layout | Pending CI | DOM-stub smoke test passed locally; live v0.4 pending | Pending |
+| Launch, steer, reload | Passed in CI | Passed in CI | Pending |
+| Objective HP / victory | Passed in CI | Passed in CI | Pending |
+| Life depletion | Passed in CI | Passed in CI | Pending |
+| Invalid delta and suspension | Passed in CI | Passed in CI | Pending |
+| Campaign, terrain, turret and sprite loop | Passed in CI | Passed in CI | Pending |
+| Aircraft health, landing repairs, airfield raids | Passed in CI | Passed in CI | Pending |
+| Weather cycle, bounded drift, paused weather | Passed in CI | Passed in CI | Pending |
+| UI / inputs / layout | Unsigned watchOS simulator build passed; runtime pending | DOM-stub smoke test passed in CI; live v0.4 smoke test passed | Pending |
 
 ### Current verification (2026-12-25)
 
-- v0.4: nine JavaScript tests and structure check passed locally; Swift harness and unsigned simulator build pending CI.
+- v0.4, commit `eab4acd`: nine JavaScript tests, project structure check, Swift core checks and unsigned watchOS simulator compilation all passed in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51832845580).
+- Live v0.4 web smoke test at 20:00 CET: take-off, redesigned biplane, fuel and ammunition counters, both health indicators, rain transition, airfield raid warning and non-fatal aircraft damage. Snow, dust, weather cycle and campaign were covered by automated checks, not a complete live playthrough. Actual watch simulator runtime and physical Series 10 testing remain pending.
 - v0.3: eight JavaScript tests and structure check passed locally and in CI; superseded by v0.4 before native validation.
 
 Previous v0.2 baseline:
