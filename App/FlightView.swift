@@ -21,7 +21,7 @@ struct FlightView: View {
                 Spacer(minLength: 0)
                 Text("\(game.score) pts").foregroundStyle(amber)
                 Spacer(minLength: 0)
-                Text("▣ \(game.remaining)").foregroundStyle(.white)
+                Text("L\(game.level+1) ▣ \(game.remaining)").foregroundStyle(.white)
             }
             .font(.system(size: 12, weight: .bold, design: .monospaced))
             FlightCanvas(game: game)
@@ -74,14 +74,14 @@ struct FlightView: View {
                     }
                 } else {
                     Button {
-                        if game.phase != .ready { game = FlightGame() }
+                        if game.phase == .won || game.phase == .lost { game = FlightGame() }
                         crown = 8
                         game.launch()
                         lastTick = Date()
                         crownFocus = true
                         WKInterfaceDevice.current().play(.start)
                     } label: {
-                        Text(game.phase == .ready ? "TAKE OFF" : "RETRY")
+                        Text(game.phase == .ready ? "TAKE OFF" : game.phase == .cleared ? "NEXT" : "RETRY")
                             .font(.system(size: 14, weight: .heavy, design: .monospaced))
                             .frame(maxWidth: .infinity, minHeight: 34)
                     }
@@ -126,12 +126,15 @@ struct FlightView: View {
 
     private var statusPanel: some View {
         VStack(spacing: 5) {
-            Text(game.phase == .won ? "VICTORY!" : game.phase == .lost ? "GAME OVER" : "WRIST WINGS")
+            Text(game.phase == .won ? "VICTORY!" : game.phase == .lost ? "GAME OVER" : game.phase == .cleared ? "NEXT MISSION" : game.levelName.uppercased())
                 .font(.system(size: 16, weight: .heavy, design: .monospaced))
                 .foregroundStyle(game.phase == .lost ? Color.red : green)
             if game.phase == .ready {
                 Text("Turn the Crown\nto steer your plane.")
                 Text("Return to your airfield\nto refuel.")
+            } else if game.phase == .cleared {
+                Text(Level.all[game.level+1].name)
+                Text("\(game.score) points")
             } else {
                 Text("\(game.score) points\nBest: \(record)")
             }

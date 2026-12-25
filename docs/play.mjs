@@ -1,4 +1,4 @@
-import {FlightGame,WORLD,RUNWAY,GROUND} from './game.mjs';
+import {FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs';
 let game=new FlightGame(), crown=0, last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);
@@ -6,7 +6,7 @@ const canvas=$('flight'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.hei
 const green='#87f7b8',orange='#ffa252',sky='#091426';
 const keys=new Set(), held=new Set();
 let lastPhase='ready';
-function launch(){if(game.phase==='flying')return;if(game.phase!=='ready')game=new FlightGame();crown=8;game.launch();last=performance.now();canvas.focus({preventScroll:true});render()}
+function launch(){if(game.phase==='flying')return;if(game.phase==='won'||game.phase==='lost')game=new FlightGame();crown=8;game.launch();last=performance.now();canvas.focus({preventScroll:true});render()}
 $('launch').addEventListener('click',launch);
 function land(){if(game.land())crown=0;render()}
 $('land').addEventListener('click',land);
@@ -28,32 +28,59 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();if(game.phase==='flying')
 window.addEventListener('blur',()=>{keys.clear();held.clear()});
 document.addEventListener('visibilitychange',()=>{keys.clear();held.clear();last=performance.now()});
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
-function plane(x,y,a,tint){ctx.save();ctx.translate(x,y);ctx.rotate(a);
-for(const [x,y,w,h] of [[-9,-2,16,4],[-7,-5,2,6],[-3,-6,9,2],[-3,3,9,2],[0,-5,2,9],[7,-3,2,6],[9,-5,1,10],[-5,2,2,4],[4,2,2,4]])rect(x,y,w,h,tint);
-rect(0,-2,3,2,'#fff');ctx.restore()}
+function poly(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill()}
+function plane(x,y,a,tint){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(1,uprightFlip(a));
+ // Hand-drawn pixel biplane: swept tail, fabric wings, cockpit, braces and wheels.
+ const trim=tint===green?'#267c69':'#ac5133',cream='#f8eaca',ink='#192832';
+ poly([[-13,-1],[-9,-3],[-1,-3],[3,-4],[10,-3],[13,-1],[11,2],[4,3],[-5,2],[-13,1]],ink);
+ poly([[-12,-1],[-6,-2],[3,-3],[10,-2],[12,0],[9,2],[-5,1]],tint);
+ poly([[-12,-1],[-13,-6],[-10,-6],[-7,-1]],tint);
+ rect(-13,0,6,1,cream);rect(-9,2,3,1,trim);
+ rect(-4,-7,14,2,ink);rect(-5,-8,14,2,cream);rect(-4,-7,14,1,tint);
+ rect(-5,3,15,2,ink);rect(-5,3,14,1,cream);rect(-3,4,11,1,tint);
+ rect(-2,-6,1,8,'#996e47');rect(6,-6,1,8,'#996e47');
+ rect(0,-4,4,2,ink);rect(2,-5,2,1,'#e6b18c');
+ rect(10,-2,3,4,trim);rect(13,-4,1,8,cream);
+ rect(-1,4,1,3,ink);rect(6,4,1,3,ink);
+ rect(-2,6,3,3,ink);rect(5,6,3,3,ink);rect(-1,7,1,1,cream);rect(6,7,1,1,cream);
+ ctx.restore()}
+const PALETTES=[
+ {sky:'#69b8cb',horizon:'#e4e6c6',far:'#709d99',near:'#447d69',ground:'#3b6248',edge:'#8eb568',dark:'#294937'},
+ {sky:'#719abb',horizon:'#d9e7e8',far:'#a0b7c9',near:'#536f8b',ground:'#596c79',edge:'#e4edf0',dark:'#3a5262'},
+ {sky:'#df9d61',horizon:'#ffe1a4',far:'#c28d68',near:'#a45d43',ground:'#8d503c',edge:'#efb46f',dark:'#663d37'}
+];
 function render(){
   const camera=Math.min(Math.max(game.p.x-W*.47,0),WORLD-W), rx=x=>x-camera;
-  rect(0,0,W,H,sky);
-  for(let i=0;i<38;i++){const x=(i*97+53)%1120,y=(i*37+11)%75+12;rect(rx(x),y,1,1,'#ffffff38')}
-  ctx.beginPath();ctx.moveTo(0,145);for(let x=0;x<=W;x+=4)ctx.lineTo(x,113+10*Math.sin((x+camera)*.018)+6*Math.sin((x+camera)*.045));ctx.lineTo(W,145);ctx.closePath();ctx.fillStyle='#173041';ctx.fill();
-  rect(0,GROUND,W,18,'#1f3a40');rect(0,GROUND,W,1,'#87f7b8c0');
-  for(let x=0;x<W+9;x+=9)rect(x-camera%9,150,3,1,'#87f7b833');
+  const pal=PALETTES[game.level];
+  const grad=ctx.createLinearGradient(0,0,0,142);grad.addColorStop(0,pal.sky);grad.addColorStop(1,pal.horizon);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=game.level===2?'#fff0b0':'#fff4cf';ctx.beginPath();ctx.arc(245-camera*.04,27,13,0,Math.PI*2);ctx.fill();
+  for(let i=0;i<8;i++){const x=((i*181+45)-camera*.22)%W;rect(x,18+(i%3)*15,21,3,'#ffffff8a');rect(x+5,15+(i%3)*15,12,4,'#ffffffa0')}
+  for(const [color,factor,base,amp] of [[pal.far,.35,102,17],[pal.near,.64,126,12]]){
+    ctx.beginPath();ctx.moveTo(0,160);
+    for(let x=0;x<=W;x+=4)ctx.lineTo(x,base+amp*Math.sin((x+camera*factor)*.023)+amp*.45*Math.cos((x+camera*factor)*.064));
+    ctx.lineTo(W,160);ctx.closePath();ctx.fillStyle=color;ctx.fill();
+  }
+  ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=2)ctx.lineTo(x,game.ground(x+camera));ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=pal.ground;ctx.fill();
+  for(let x=0;x<=W;x+=2){const y=game.ground(x+camera);rect(x,y,2,2,pal.edge);if((Math.floor(x+camera)%11)<2)rect(x,y+5,2,3,pal.dark)}
   const home=rx(RUNWAY);rect(home-43,139,86,3,'#ffffff73');for(let i=-3;i<=3;i++)rect(home+i*11-3,140,6,1,'#fff');
   rect(home-31,125,18,14,'#87f7b888');rect(home-28,129,12,10,sky);rect(home-32,123,20,3,green);
-  for(const h of game.hangars){const x=rx(h.x);if(h.hp>0){rect(x-11,132,22,10,'#ffa252b0');rect(x-13,130,26,3,orange);rect(x-5,135,10,7,sky);if(h.hp>1)rect(x-7,124,14,6,'#ffa252aa');rect(x+7,125,2,5,orange)}else{rect(x-10,139,20,3,'#66757c');rect(x-7,135,4,4,'#607075')}}
+  for(const h of game.hangars){const x=rx(h.x),y=game.ground(h.x);if(h.hp>0){
+    if(h.kind===1){rect(x-9,y-5,18,5,'#4b3432');rect(x-6,y-9,12,4,orange);rect(x-2,y-14,4,9,'#522f30');rect(x-2,y-14,2,5,'#fff0bc');if(h.hp>1)rect(x-7,y-10,14,2,'#bf633e')}
+    else {rect(x-11,y-10,22,10,'#995334');rect(x-13,y-12,26,3,orange);rect(x-5,y-7,10,7,'#2a3840');rect(x+7,y-17,2,5,'#7c4131');if(h.hp>1)rect(x-7,y-18,14,6,'#cb8053')}
+   }else{rect(x-10,y-3,20,3,'#66757c');rect(x-7,y-7,4,4,'#607075')}}
   for(const r of game.rivals.filter(r=>r.hp>0))plane(rx(r.p.x),r.p.y,Math.PI,orange);
-  for(const s of game.shots)rect(rx(s.p.x)-1,s.p.y-1,s.bomb?3:2,s.bomb?4:2,s.bomb?orange:green);
+  for(const s of game.shots)rect(rx(s.p.x)-1,s.p.y-1,s.enemy?3:s.bomb?3:2,s.enemy?5:s.bomb?4:2,s.enemy?'#f32856':s.bomb?orange:'#f7f5cf');
   for(const s of game.sparks){const radius=4+(.45-s.life)*23;ctx.save();ctx.globalAlpha=s.life/.45;rect(rx(s.p.x)-radius,s.p.y-1,radius*2,2,orange);rect(rx(s.p.x)-1,s.p.y-radius,2,radius*2,orange);ctx.restore()}
   if(game.phase!=='lost')plane(rx(game.p.x),game.p.y,game.heading,green);
   const mapScale=(W-14)/WORLD;rect(7,154,W-14,4,'#060c17');rect(7+RUNWAY*mapScale,154,2,4,green);for(const h of game.hangars.filter(h=>h.hp>0))rect(7+h.x*mapScale,154,2,4,orange);rect(7+game.p.x*mapScale,153,2,6,'#fff');
-  $('lives').textContent=game.lives;$('score').textContent=String(game.score).padStart(4,'0');$('remaining').textContent=game.remaining;$('best').textContent=best;$('fuel').value=game.fuel;$('ammo').textContent=game.ammo;$('bombs').textContent=game.bombs;
+  $('level').textContent=(game.level+1)+'/'+LEVELS.length+' '+game.levelName;$('lives').textContent=game.lives;$('score').textContent=String(game.score).padStart(4,'0');$('remaining').textContent=game.remaining;$('best').textContent=best;$('fuel').value=game.fuel;$('ammo').textContent=game.ammo;$('bombs').textContent=game.bombs;
   $('heading').textContent=String(Math.round(((-game.heading*180/Math.PI)%360+360)%360)).padStart(3,'0')+'°';
   const flying=game.phase==='flying';$('panel').hidden=flying;$('left').disabled=$('right').disabled=!flying;$('fire').disabled=!flying||game.ammo===0;$('bomb').disabled=!flying||game.bombs===0;$('land').disabled=!game.canLand;
   if(!flying){
-    $('panelKicker').textContent=game.phase==='won'?'MISSION COMPLETE':game.phase==='lost'?'MISSION FAILED':'FLIGHT READY';
-    $('panelTitle').textContent=game.phase==='won'?'Victory!':game.phase==='lost'?'Game over':'Wrist Wings';
+    $('panelKicker').textContent=game.phase==='won'?'CAMPAIGN COMPLETE':game.phase==='cleared'?'MISSION COMPLETE':game.phase==='lost'?'MISSION FAILED':'FLIGHT READY';
+    $('panelTitle').textContent=game.phase==='won'?'Victory!':game.phase==='cleared'?'Next: '+LEVELS[game.level+1].name:game.phase==='lost'?'Game over':game.levelName;
     $('panelText').textContent=game.phase==='ready'?'Take off, clear the orange objectives and return to the green runway to refuel.':game.score+' points · Best '+best;
-    $('launch').textContent=game.phase==='ready'?'TAKE OFF ↗':'RETRY ↗'
+    $('launch').textContent=game.phase==='ready'?'TAKE OFF ↗':game.phase==='cleared'?'NEXT MISSION ↗':'RETRY ↗'
   }
 }
 function frame(now){

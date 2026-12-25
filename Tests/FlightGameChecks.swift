@@ -8,28 +8,50 @@ struct FlightGameChecks {
         g.shoot(); g.dropBomb()
         precondition(g.ammo == 50 && g.bombs == 8)
         g.launch()
-        precondition(g.phase == .flying)
         for _ in 0..<90 { g.step(1.0/30, crownDegrees: 15) }
         precondition(g.p.x > 200 && g.p.y < 115 && g.fuel < 100)
-        g.shoot(); g.shoot()
-        precondition(g.ammo == 49)
-        g.dropBomb(); g.dropBomb()
-        precondition(g.bombs == 7)
+        g.shoot(); g.shoot(); g.dropBomb(); g.dropBomb()
+        precondition(g.ammo == 49 && g.bombs == 7)
         g.p = V2(x: 100,y: 130); g.heading = 0
         precondition(g.land() && g.phase == .ready && g.bombs == 8 && g.ammo == 50)
-        g.launch()
-        // Check the fictional collision logic without timing dependencies.
-        g.shots = [Shot(id: 500, p: V2(x: 460,y: 139), v: V2(x: 0,y: 0), life: 1, bomb: true)]
-        g.step(1.0/30,crownDegrees: 0)
-        precondition(g.remaining == 2 && g.score == 100)
-        g.hangars[1].hp = 0
-        g.hangars[2].hp = 1
-        g.shots = [Shot(id: 501, p: V2(x: 925,y: 139), v: V2(x: 0,y: 0), life: 1, bomb: true)]
-        g.step(1.0/30,crownDegrees: 0)
-        precondition(g.phase == .won && g.remaining == 0)
-        g = FlightGame()
+        g = FlightGame(); g.launch()
+        for level in Level.all.indices {
+            precondition(g.level == level)
+            for i in g.hangars.indices {
+                while g.hangars[i].hp > 0 {
+                    let x=g.hangars[i].x
+                    g.shots=[Shot(id:500,p:V2(x:x,y:g.ground(x)-3),v:V2(x:0,y:0),life:1,bomb:true)]
+                    g.step(1.0/30,crownDegrees:0)
+                }
+            }
+            precondition(g.remaining == 0 && g.lives == 3)
+            if level+1 < Level.all.count {
+                precondition(g.phase == .cleared)
+                let oldScore=g.score; g.launch()
+                precondition(g.phase == .flying && g.score == oldScore && g.bombs == 8)
+            } else { precondition(g.phase == .won) }
+        }
+        precondition(g.score == 1300)
+        g=FlightGame();g.phase = .cleared;g.launch()
+        precondition(g.ground(320)==71)
+        g.p=V2(x:320,y:80);g.step(0.01,crownDegrees:0)
+        precondition(g.lives==2 && g.phase == .ready)
+        g.launch();g.p=V2(x:790,y:80);g.immunity=0
+        if let i=g.hangars.firstIndex(where:{$0.kind==1}){g.hangars[i].cooldown=0}
+        g.step(0.01,crownDegrees:0)
+        precondition(g.shots.contains(where:{$0.enemy}))
+        g.shots=[Shot(id:501,p:g.p,v:V2(x:0,y:0),life:1,bomb:false,enemy:true)]
+        g.step(0.01,crownDegrees:0); precondition(g.lives==1)
+        precondition(FlightGame.uprightFlip(0)==1 && FlightGame.uprightFlip(.pi) == -1 && FlightGame.uprightFlip(2 * .pi)==1)
+        g=FlightGame();g.launch();g.p=V2(x:100,y:65)
+        for a in stride(from:0,through:360,by:5){g.step(1.0/30,crownDegrees:Double(a))}
+        precondition(abs(g.heading)<0.25 && FlightGame.uprightFlip(g.heading)==1)
+        g=FlightGame()
         for _ in 0..<3 { g.launch(); g.crash() }
-        precondition(g.lives == 0 && g.phase == .lost)
-        print("FlightGame: checks passed")
+        precondition(g.lives==0 && g.phase == .lost)
+        g=FlightGame();g.launch();let p=g.p
+        g.step(.nan,crownDegrees:0);g.step(0.1,crownDegrees:.nan)
+        precondition(g.p==p);g.step(100,crownDegrees:0);precondition(g.elapsed<=0.05)
+        print("FlightGame: campaign, terrain, upright sprite and arcade hazard checks passed")
     }
 }

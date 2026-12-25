@@ -1,6 +1,5 @@
 import Foundation
 
-// Original arcade rules. Coordinates deliberately use a small fictional world.
 struct V2: Equatable {
     var x: Double
     var y: Double
@@ -13,11 +12,14 @@ struct Shot: Identifiable {
     var v: V2
     var life: Double
     let bomb: Bool
+    var enemy = false
 }
 struct Hangar: Identifiable {
     let id: Int
     let x: Double
     var hp: Int
+    var kind = 0
+    var cooldown = 0.0
 }
 struct Rival: Identifiable {
     let id: Int
@@ -30,11 +32,30 @@ struct Spark: Identifiable {
     let p: V2
     var life: Double = 0.45
 }
+struct Level {
+    let name: String
+    let terrain: [(Double,Double)]
+    let targets: [(Double,Int,Int)]
+    let rivals: Int
+    static let all: [Level] = [
+        Level(name: "Green Valley", terrain: [(0,142),(165,142),(240,132),(320,142),(410,142),(500,133),(580,142),(740,142),(830,132),(930,142),(1120,142)], targets: [(460,1,0),(715,1,0),(925,2,0)], rivals: 2),
+        Level(name: "Alpine Pass", terrain: [(0,142),(170,142),(245,119),(320,71),(390,112),(445,142),(515,142),(590,113),(650,60),(710,103),(780,142),(930,142),(1010,95),(1120,120)], targets: [(480,1,0),(790,1,1),(920,2,0),(1060,1,1)], rivals: 2),
+        Level(name: "Desert Canyon", terrain: [(0,142),(172,142),(250,104),(330,104),(390,143),(500,143),(555,96),(640,96),(720,142),(800,142),(880,103),(950,103),(1020,142),(1120,142)], targets: [(290,1,1),(455,2,0),(610,1,1),(775,1,0),(930,2,1),(1060,1,0)], rivals: 3)
+    ]
+    func ground(_ x: Double) -> Double {
+        for i in 1..<terrain.count where x <= terrain[i].0 {
+            let (x0,y0)=terrain[i-1], (x1,y1)=terrain[i]
+            return y0+(y1-y0)*min(max((x-x0)/(x1-x0),0),1)
+        }
+        return terrain.last?.1 ?? 142
+    }
+}
 struct FlightGame {
-    enum Phase: Equatable { case ready, flying, won, lost }
+    enum Phase: Equatable { case ready, flying, cleared, won, lost }
     static let worldWidth = 1120.0
     static let groundY = 142.0
     static let runway = 100.0
+    var level = 0
     var phase: Phase = .ready
     var p = V2(x: runway, y: groundY-6)
     var heading = 0.0
@@ -48,19 +69,34 @@ struct FlightGame {
     var cooldown = 0.0
     var bombCooldown = 0.0
     var shots: [Shot] = []
-    var hangars = [Hangar(id: 1, x: 460, hp: 1), Hangar(id: 2, x: 715, hp: 1), Hangar(id: 3, x: 925, hp: 2)]
-    var rivals = [Rival(id: 10, p: V2(x: 650, y: 58), phase: 0), Rival(id: 11, p: V2(x: 880, y: 38), phase: 2.4)]
+    var hangars: [Hangar] = []
+    var rivals: [Rival] = []
     var sparks: [Spark] = []
     private var nextID = 100
+    init() { loadLevel() }
+    var levelName: String { Level.all[level].name }
     var remaining: Int { hangars.filter { $0.hp > 0 }.count }
+    func ground(_ x: Double) -> Double { Level.all[level].ground(x) }
+    static func uprightFlip(_ angle: Double) -> Double { cos(angle)<0 ? -1 : 1 }
     var canLand: Bool {
-        phase == .flying && abs(p.x-Self.runway) < 52 && p.y > 112 &&
-        abs(sin(heading)) < 0.60
+        phase == .flying && abs(p.x-Self.runway) < 52 && p.y > 112 && abs(sin(heading)) < 0.60
     }
-    static func wrap(_ angle: Double) -> Double {
-        atan2(sin(angle), cos(angle))
+    static func wrap(_ angle: Double) -> Double { atan2(sin(angle), cos(angle)) }
+    mutating private func loadLevel() {
+        elapsed = 0; sparks.removeAll()
+        let current = Level.all[level]
+        hangars = current.targets.enumerated().map { i,t in
+            Hangar(id:i+1,x:t.0,hp:t.1,kind:t.2,cooldown:1.5+Double(i)*0.48)
+        }
+        rivals = (0..<current.rivals).map { i in
+            Rival(id:10+i,p:V2(x:470+Double(i)*220,y:32),phase:Double(i)*2.4)
+        }
+        resetPlane()
     }
     mutating func launch() {
+        if phase == .cleared {
+            level += 1; loadLevel(); phase = .ready
+        }
         guard phase == .ready else { return }
         phase = .flying
         p = V2(x: Self.runway, y: 126)
@@ -69,105 +105,96 @@ struct FlightGame {
     }
     mutating func land() -> Bool {
         guard canLand else { return false }
-        resetPlane()
-        phase = .ready
+        resetPlane(); phase = .ready
         return true
     }
     mutating private func resetPlane() {
         p = V2(x: Self.runway, y: Self.groundY-6)
-        heading = 0
-        fuel = 100
-        ammo = 50
-        bombs = 8
-        shots.removeAll()
-        cooldown = 0
-        bombCooldown = 0
+        heading = 0; fuel = 100; ammo = 50; bombs = 8; shots.removeAll()
+        cooldown = 0; bombCooldown = 0; immunity = 0
     }
     mutating func crash() {
         guard phase == .flying else { return }
-        lives -= 1
-        addSpark(at: p)
+        lives -= 1; addSpark(at: p)
         if lives <= 0 { phase = .lost; shots.removeAll() }
         else { resetPlane(); phase = .ready }
     }
     mutating private func addSpark(at point: V2) {
-        nextID += 1
-        sparks.append(Spark(id: nextID, p: point))
+        nextID += 1; sparks.append(Spark(id: nextID, p: point))
+    }
+    mutating private func hit(_ j: Int) {
+        hangars[j].hp -= 1
+        let x = hangars[j].x
+        if hangars[j].hp == 0 { score += 100 }
+        addSpark(at: V2(x:x,y:ground(x)-6))
     }
     mutating func shoot() {
         guard phase == .flying, ammo > 0, cooldown <= 0 else { return }
-        ammo -= 1
-        cooldown = 0.17
+        ammo -= 1; cooldown = 0.17
         let d = V2(x: cos(heading), y: sin(heading))
-        nextID += 1
-        shots.append(Shot(id: nextID, p: p+d*10, v: d*225, life: 0.8, bomb: false))
+        nextID += 1; shots.append(Shot(id: nextID, p: p+d*10, v: d*225, life: 0.8, bomb: false))
     }
     mutating func dropBomb() {
         guard phase == .flying, bombs > 0, bombCooldown <= 0 else { return }
-        bombs -= 1
-        bombCooldown = 0.30
-        nextID += 1
+        bombs -= 1; bombCooldown = 0.30; nextID += 1
         shots.append(Shot(id: nextID, p: p+V2(x: 0, y: 5),
                           v: V2(x: cos(heading)*36, y: max(10, sin(heading)*36)), life: 3, bomb: true))
     }
     mutating func step(_ delta: Double, crownDegrees: Double) {
         guard phase == .flying, delta.isFinite, crownDegrees.isFinite else { return }
         let dt = min(max(delta, 0), 0.05)
-        elapsed += dt
-        cooldown -= dt
-        bombCooldown -= dt
-        immunity -= dt
+        elapsed += dt; cooldown -= dt; bombCooldown -= dt; immunity -= dt
         let target = -crownDegrees * .pi / 180
         let error = Self.wrap(target-heading)
         heading = Self.wrap(heading + min(max(error, -3.4*dt), 3.4*dt))
         let speed = 61.0 + sin(heading)*8
         p = p+V2(x: cos(heading), y: sin(heading))*speed*dt
-        p.x = min(max(p.x, 8), Self.worldWidth-8)
-        p.y = max(10,p.y)
+        p.x = min(max(p.x, 8), Self.worldWidth-8); p.y = max(10,p.y)
         fuel = max(0, fuel-dt*1.35)
-        if p.y >= Self.groundY-5 {
-            if land() { return }
-            crash(); return
+        if p.y >= ground(p.x)-5 {
+            if land() { return }; crash(); return
         }
         if fuel <= 0 { crash(); return }
         for i in rivals.indices where rivals[i].hp > 0 {
-            let time = elapsed*0.52+rivals[i].phase
-            rivals[i].p = V2(x: (i == 0 ? 650 : 880)+105*sin(time), y: 51+20*cos(time*1.3))
-            if immunity <= 0 && distance(p, rivals[i].p) < 11 {
-                crash(); return
+            let t = elapsed*0.52+rivals[i].phase
+            let x = 470+Double(i)*220+105*sin(t)
+            rivals[i].p = V2(x:x,y:min(ground(x)-20,37+14*cos(t*1.3)))
+            if immunity <= 0 && distance(p, rivals[i].p) < 11 { crash(); return }
+        }
+        for i in hangars.indices where hangars[i].hp > 0 && hangars[i].kind == 1 {
+            hangars[i].cooldown -= dt
+            let x = hangars[i].x
+            if hangars[i].cooldown <= 0 && abs(p.x-x)<170 {
+                hangars[i].cooldown = 2.8; nextID += 1
+                shots.append(Shot(id:nextID,p:V2(x:x,y:ground(x)-14),v:V2(x:i%2 == 1 ? 14 : -14,y:-68),life:2,bomb:false,enemy:true))
             }
         }
         for i in shots.indices {
             if shots[i].bomb { shots[i].v.y += dt*110 }
-            shots[i].p = shots[i].p+shots[i].v*dt
-            shots[i].life -= dt
+            shots[i].p = shots[i].p+shots[i].v*dt; shots[i].life -= dt
         }
         for i in shots.indices where shots[i].life > 0 {
             let s = shots[i]
-            if s.bomb && s.p.y >= Self.groundY-3 {
-                for j in hangars.indices where hangars[j].hp > 0 && abs(hangars[j].x-s.p.x) <= 23 {
-                    hangars[j].hp -= 1
-                    if hangars[j].hp == 0 { score += 100 }
-                }
-                addSpark(at: V2(x: s.p.x, y: Self.groundY-4))
-                shots[i].life = 0
+            if s.enemy {
+                if immunity <= 0 && distance(s.p,p)<8 { crash(); return }
+                if s.p.y >= ground(s.p.x) { shots[i].life = 0 }
+                continue
+            }
+            if s.bomb && s.p.y >= ground(s.p.x)-3 {
+                for j in hangars.indices where hangars[j].hp > 0 && abs(hangars[j].x-s.p.x) <= 23 { hit(j) }
+                addSpark(at: V2(x:s.p.x,y:ground(s.p.x)-4)); shots[i].life = 0
             } else if !s.bomb {
-                for j in rivals.indices where rivals[j].hp > 0 && distance(s.p, rivals[j].p) < 9 {
-                    rivals[j].hp = 0
-                    score += 50
-                    addSpark(at: rivals[j].p)
-                    shots[i].life = 0
-                    break
+                if let j = rivals.firstIndex(where: { $0.hp>0 && distance(s.p,$0.p)<9 }) {
+                    rivals[j].hp = 0; score += 50; addSpark(at:rivals[j].p); shots[i].life = 0
+                } else if let j = hangars.firstIndex(where: { $0.hp>0 && abs($0.x-s.p.x)<12 && s.p.y>=ground($0.x)-14 && s.p.y<=ground($0.x) }) {
+                    hit(j); shots[i].life = 0
                 }
-                if s.p.y >= Self.groundY { shots[i].life = 0 }
+                if s.p.y >= ground(s.p.x) { shots[i].life = 0 }
             }
         }
         shots.removeAll { $0.life <= 0 || $0.p.x < -5 || $0.p.x > Self.worldWidth+5 || $0.p.y < -20 }
-        for i in sparks.indices { sparks[i].life -= dt }
-        sparks.removeAll { $0.life <= 0 }
-        if remaining == 0 { phase = .won }
+        for i in sparks.indices { sparks[i].life -= dt }; sparks.removeAll { $0.life <= 0 }
+        if remaining == 0 { phase = level+1 == Level.all.count ? .won : .cleared }
     }
-    private func distance(_ a: V2, _ b: V2) -> Double {
-        hypot(a.x-b.x, a.y-b.y)
-    }
+    private func distance(_ a: V2, _ b: V2) -> Double { hypot(a.x-b.x, a.y-b.y) }
 }

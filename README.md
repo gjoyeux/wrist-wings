@@ -6,6 +6,8 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
+**v0.2 — Three missions:** Green Valley, Alpine Pass and Desert Canyon. A redesigned two-wing sprite stays visually upright when flying left after a loop, and collidable terrain and fixed-pattern fictional AA turrets add variety. Clear each level to advance, keeping your lives and score.
+
 Take off from your airfield, fly over an illustrated scrolling landscape, defeat the three orange objectives and return to your airfield to refuel. You have three lives and limited ammunition, with a persistent local high score. Everything is single-player, offline-friendly and fictional.
 
 | Action | Apple Watch | Web |
@@ -72,9 +74,10 @@ The native app is a first prototype; compilation, crown feel and UI on a physica
 - [x] Core flight, ground objectives, AI patrols, refuelling and score.
 - [x] Original procedural graphics and native watch interface.
 - [x] JavaScript edition with touch and keyboard controls.
+- [x] Three levels, terrain collisions, arcade AA turrets and automatic upright sprite.
 - [ ] Native build and real-device validation.
 - [ ] Tune turn sensitivity and balancing after playtesting.
-- [ ] More levels and optional pixel themes.
+- [ ] More levels, optional pixel themes and calibrated difficulty.
 
 ## License and credits
 

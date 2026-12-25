@@ -1,6 +1,6 @@
 # Wrist Wings — cross-platform game specification
 
-**Version:** 0.1.0 · **Status:** implemented prototype; watchOS device validation pending.
+**Version:** 0.2.0 · **Status:** implemented prototype; watchOS device validation pending.
 
 ## Goals and non-goals
 
@@ -10,12 +10,15 @@ A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's 
 
 - Coordinate space: x 0–1120, y 0–160; origin top-left, y increases downwards; terrain ground y=142.
 - Initial state: READY, three lives, aircraft at green runway x=100, fuel 100, ammunition 50, bombs 8, score 0.
-- States: READY → FLYING (launch); FLYING → READY (landing or crash with lives remaining); FLYING → LOST (third crash); FLYING → WON (all ground objectives removed). New game resets state but preserves local best score.
+- States: READY → FLYING (launch); FLYING → READY (landing or crash with lives remaining); FLYING → LOST (third crash); FLYING → CLEARED (all objectives removed, more levels available) or WON (final level cleared). New game resets state but preserves local best score.
 - Fixed nominal update 30 Hz on watch, frame-driven on web; time step capped at 0.05 s. No simulation while inactive/hidden. Simulation model independent of renderer.
 - Heading is in radians, positive clockwise. Input is a steering angle in degrees, positive upward, continuous full-circle; turn speed capped at 3.4 rad/s.
 - Aircraft moves at 61 ± 8 abstract units/s depending on heading; bounds constrain x and upper altitude. Fuel depletes by 1.35 units/s; empty tank or ground contact away from runway costs a life.
 - Green runway: within 52 units horizontally, y > 112 and near-horizontal heading (absolute sine < 0.60) enables landing. Successful landing replenishes ammunition, bombs and fuel and returns to READY without losing lives or objective progress.
-- Fictional orange objectives: x=460/715/925, initial health 1/1/2. Defeating an objective adds 100 points. Two patrol sprites (50 points each) may collide with the player after a short launch grace period. Fire and bomb actions consume finite ammunition and have cooldowns; aircraft collision and score resolution use the same rules in both implementations.
+- Campaign: Green Valley, Alpine Pass, Desert Canyon. Each has a different piecewise-linear terrain profile, distinct palette, home runway and orange ground objectives. The home strip stays at y=142. Terrain collisions use interpolated ground height, not the decorative background.
+- Hangars and arcade AA turrets are destructible objectives with one or two hit points; each destroyed target awards 100 points. Turrets in range periodically launch brightly visible fictional shots in fixed patterns; player contact costs a life. Turrets stop firing when destroyed. Enemy patrol sprites earn 50 points and may collide with the player after launch grace.
+- Bombs explode against terrain; direct fire can hit ground objectives and patrols. Fire and bomb counts/cooldowns remain limited; landing refills stocks. Clearing a non-final level shows a Next Mission button; advancing preserves score/lives and resets terrain, objective and patrol state, aircraft and supplies. Final level clears to WON. Crashing does not reset surviving objectives.
+- Sprite auto-uprighting: rotate to physical heading, then mirror its local vertical axis when the plane points left (cosine of heading < 0). This keeps wheels below the body after the exit from a loop without changing direction, steering or simulation.
 - Game remains playable without audio. Feedback: colored sprites, sparks, HUD, watch haptics.
 - No personal data collection; record stored locally (AppStorage or localStorage). Web storage failures must not stop play.
 
@@ -43,9 +46,10 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 | Launch, steer, reload | Included | Included | Pending |
 | Objective HP / victory | Included | Included | Pending |
 | Life depletion | Included | Included | Pending |
-| Invalid delta and suspension | Follow-up test | Included | Pending |
-| UI / inputs / layout | Xcode build pending | Live smoke test: launch/fire/bomb passed | Pending |
+| Invalid delta and suspension | Included | Included | Pending |
+| Campaign, terrain, turret and sprite loop | Included | Included | Pending |
+| UI / inputs / layout | Xcode build pending | v0.1 live smoke test passed; v0.2 smoke test pending | Pending |
 
 ## Future work
 
-Version and document rule changes; add shared test vectors/fixtures for deterministic cross-platform regression, tune steering using Series 10 playtesting, add level progression and optional themes.
+Version and document rule changes; extend shared test vectors, tune steering and campaign difficulty using Series 10 playtesting, and add optional themes.

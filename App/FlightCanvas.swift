@@ -17,27 +17,39 @@ struct FlightCanvas: View {
             func box(_ x: Double,_ y: Double,_ w: Double,_ h: Double,_ color: Color) {
                 c.fill(Path(CGRect(x: x, y: y, width: w, height: h)), with: .color(color))
             }
-            box(0,0,width,160,sky)
-            // Fixed-coded pixel scenery, drawn at the same scale as the sprites.
-            for i in 0..<38 {
-                let x = Double((i*97+53)%1120)
-                let y = Double((i*37+11)%75+12)
-                if rx(x) >= 0 && rx(x) < width { box(rx(x),y,1,1,.white.opacity(0.22)) }
+            let palettes: [(Color,Color,Color,Color,Color)] = [
+                (Color(red:0.41,green:0.72,blue:0.80), Color(red:0.44,green:0.62,blue:0.60), Color(red:0.27,green:0.49,blue:0.41), Color(red:0.23,green:0.38,blue:0.28), Color(red:0.56,green:0.71,blue:0.41)),
+                (Color(red:0.44,green:0.60,blue:0.73), Color(red:0.63,green:0.72,blue:0.79), Color(red:0.33,green:0.44,blue:0.55), Color(red:0.35,green:0.42,blue:0.47), Color(red:0.89,green:0.93,blue:0.94)),
+                (Color(red:0.87,green:0.62,blue:0.38), Color(red:0.76,green:0.55,blue:0.41), Color(red:0.64,green:0.36,blue:0.26), Color(red:0.55,green:0.31,blue:0.24), Color(red:0.94,green:0.71,blue:0.43))
+            ]
+            let (day,far,near,ground,edge) = palettes[game.level]
+            box(0,0,width,160,day)
+            c.fill(Path(ellipseIn:CGRect(x:width*0.78-camera*0.04,y:16,width:24,height:24)),with:.color(Color(red:1,green:0.94,blue:0.73)))
+            for i in 0..<8 {
+                let x = (Double(i*181+45)-camera*0.22).truncatingRemainder(dividingBy:max(width,1))
+                let y = Double(18+(i%3)*15)
+                box(x,y,21,3,.white.opacity(0.55)); box(x+5,y-3,12,4,.white.opacity(0.65))
             }
-            var hills = Path()
-            hills.move(to: CGPoint(x: 0, y: 145))
-            for i in 0...Int(ceil(width/4)) {
-                let x = Double(i)*4
-                let h = 113+10*sin((x+camera)*0.018)+6*sin((x+camera)*0.045)
-                hills.addLine(to: CGPoint(x: x,y: h))
+            for (shade,factor,base,amp) in [(far,0.35,102.0,17.0),(near,0.64,126.0,12.0)] {
+                var hills=Path(); hills.move(to:CGPoint(x:0,y:160))
+                for i in 0...Int(ceil(width/4)) {
+                    let x=Double(i)*4
+                    let h=base+amp*sin((x+camera*factor)*0.023)+amp*0.45*cos((x+camera*factor)*0.064)
+                    hills.addLine(to:CGPoint(x:x,y:h))
+                }
+                hills.addLine(to:CGPoint(x:width,y:160)); hills.closeSubpath()
+                c.fill(hills,with:.color(shade))
             }
-            hills.addLine(to: CGPoint(x: width,y: 145)); hills.closeSubpath()
-            c.fill(hills, with: .color(Color(red: 0.09, green: 0.19, blue: 0.26)))
-            box(0,142,width,18,Color(red: 0.12,green: 0.23,blue: 0.25))
-            box(0,142,width,1,green.opacity(0.75))
-            for i in 0...Int(ceil(width/9)) {
-                let x = Double(i)*9-camera.truncatingRemainder(dividingBy: 9)
-                box(x,150,3,1,green.opacity(0.2))
+            var terrain=Path();terrain.move(to:CGPoint(x:0,y:160))
+            for i in 0...Int(ceil(width/2)) {
+                let x=Double(i)*2;terrain.addLine(to:CGPoint(x:x,y:game.ground(x+camera)))
+            }
+            terrain.addLine(to:CGPoint(x:width,y:160)); terrain.closeSubpath()
+            c.fill(terrain,with:.color(ground))
+            for i in 0...Int(ceil(width/2)) {
+                let x=Double(i)*2;let y=game.ground(x+camera)
+                box(x,y,2,2,edge)
+                if Int(x+camera)%11<2 { box(x,y+5,2,3,.black.opacity(0.2)) }
             }
             let home = rx(FlightGame.runway)
             box(home-43,139,86,3,.white.opacity(0.45))
@@ -46,24 +58,22 @@ struct FlightCanvas: View {
             box(home-28,129,12,10,sky)
             box(home-32,123,20,3,green)
             for h in game.hangars {
-                let x = rx(h.x)
-                if h.hp > 0 {
-                    box(x-11,132,22,10,orange.opacity(0.7))
-                    box(x-13,130,26,3,orange)
-                    box(x-5,135,10,7,sky)
-                    if h.hp > 1 { box(x-7,124,14,6,orange.opacity(0.75)) }
-                    box(x+7,125,2,5,orange)
-                } else {
-                    box(x-10,139,20,3,.gray)
-                    box(x-7,135,4,4,.gray.opacity(0.6))
-                }
+                let x=rx(h.x),y=game.ground(h.x)
+                if h.hp>0 && h.kind==1 {
+                    box(x-9,y-5,18,5,Color(red:0.3,green:0.2,blue:0.18))
+                    box(x-6,y-9,12,4,orange);box(x-2,y-14,4,9,.black.opacity(0.75))
+                    box(x-2,y-14,2,5,.white)
+                } else if h.hp>0 {
+                    box(x-11,y-10,22,10,Color(red:0.6,green:0.33,blue:0.2))
+                    box(x-13,y-12,26,3,orange);box(x-5,y-7,10,7,sky)
+                    if h.hp>1 { box(x-7,y-18,14,6,orange.opacity(0.9)) }
+                    box(x+7,y-17,2,5,.brown)
+                } else {box(x-10,y-3,20,3,.gray);box(x-7,y-7,4,4,.gray.opacity(0.6))}
             }
-            for r in game.rivals where r.hp > 0 {
-                plane(c, x: rx(r.p.x), y: r.p.y, angle: .pi, tint: orange)
-            }
+            for r in game.rivals where r.hp>0 {plane(c,x:rx(r.p.x),y:r.p.y,angle:.pi,tint:orange)}
             for shot in game.shots {
-                box(rx(shot.p.x)-1,shot.p.y-1,shot.bomb ? 3 : 2,shot.bomb ? 4 : 2,
-                    shot.bomb ? orange : green)
+                box(rx(shot.p.x)-1,shot.p.y-1,shot.enemy ? 3 : shot.bomb ? 3 : 2,
+                    shot.enemy ? 5 : shot.bomb ? 4 : 2,shot.enemy ? .pink : shot.bomb ? orange : .white)
             }
             for s in game.sparks {
                 let radius = 4+(0.45-s.life)*23
@@ -90,13 +100,29 @@ struct FlightCanvas: View {
         var c = context
         c.translateBy(x: x, y: y)
         c.rotate(by: .radians(angle))
-        let pieces: [(Double,Double,Double,Double)] = [
-            (-9,-2,16,4), (-7,-5,2,6), (-3,-6,9,2), (-3,3,9,2),
-            (0,-5,2,9), (7,-3,2,6), (9,-5,1,10), (-5,2,2,4), (4,2,2,4)
-        ]
-        for (x,y,w,h) in pieces {
-            c.fill(Path(CGRect(x: x,y: y,width: w,height: h)),with: .color(tint))
+        c.scaleBy(x:1,y:FlightGame.uprightFlip(angle))
+        let cream=Color(red:0.97,green:0.92,blue:0.79)
+        let ink=Color(red:0.10,green:0.16,blue:0.20)
+        let trim=Color(red:0.35,green:0.34,blue:0.25)
+        func rect(_ x:Double,_ y:Double,_ w:Double,_ h:Double,_ color:Color) {
+            c.fill(Path(CGRect(x:x,y:y,width:w,height:h)),with:.color(color))
         }
-        c.fill(Path(CGRect(x: 0,y: -2,width: 3,height: 2)), with: .color(.white))
+        func poly(_ pts:[(Double,Double)],_ color:Color) {
+            guard let first=pts.first else {return}
+            var p=Path();p.move(to:CGPoint(x:first.0,y:first.1))
+            for v in pts.dropFirst(){p.addLine(to:CGPoint(x:v.0,y:v.1))}
+            p.closeSubpath();c.fill(p,with:.color(color))
+        }
+        poly([(-13,-1),(-9,-3),(-1,-3),(3,-4),(10,-3),(13,-1),(11,2),(4,3),(-5,2),(-13,1)],ink)
+        poly([(-12,-1),(-6,-2),(3,-3),(10,-2),(12,0),(9,2),(-5,1)],tint)
+        poly([(-12,-1),(-13,-6),(-10,-6),(-7,-1)],tint)
+        rect(-13,0,6,1,cream);rect(-9,2,3,1,trim)
+        rect(-4,-7,14,2,ink);rect(-5,-8,14,2,cream);rect(-4,-7,14,1,tint)
+        rect(-5,3,15,2,ink);rect(-5,3,14,1,cream);rect(-3,4,11,1,tint)
+        rect(-2,-6,1,8,.brown);rect(6,-6,1,8,.brown)
+        rect(0,-4,4,2,ink);rect(2,-5,2,1,cream)
+        rect(10,-2,3,4,trim);rect(13,-4,1,8,cream)
+        rect(-1,4,1,3,ink);rect(6,4,1,3,ink)
+        rect(-2,6,3,3,ink);rect(5,6,3,3,ink);rect(-1,7,1,1,cream);rect(6,7,1,1,cream)
     }
 }
