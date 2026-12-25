@@ -44,7 +44,7 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 | Objective HP / victory | Included | Included | Pending |
 | Life depletion | Included | Included | Pending |
 | Invalid delta and suspension | Follow-up test | Included | Pending |
-| UI / inputs / layout | Xcode build pending | Browser smoke test planned | Pending |
+| UI / inputs / layout | Xcode build pending | Live smoke test: launch/fire/bomb passed | Pending |
 
 ## Future work
 

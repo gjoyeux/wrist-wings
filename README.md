@@ -39,7 +39,7 @@ python3 -m http.server 8000 --directory docs
 # Visit http://localhost:8000
 ```
 
-GitHub Pages: repository Settings → Pages → Deploy from a branch → main → /docs → Save.
+GitHub Pages: repository Settings → Pages → Deploy from a branch → main → /docs → Save. If the root of main is selected instead, the root index redirects to the game under /docs/.
 
 ## Architecture
 
