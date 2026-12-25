@@ -48,7 +48,13 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 | Life depletion | Included | Included | Pending |
 | Invalid delta and suspension | Included | Included | Pending |
 | Campaign, terrain, turret and sprite loop | Included | Included | Pending |
-| UI / inputs / layout | Xcode build pending | v0.2 DOM-stub input/entry smoke test passed; live rendering pending | Pending |
+| UI / inputs / layout | Xcode build pending | v0.2 DOM-stub and live browser launch/fire/bomb smoke tests passed | Pending |
+
+### Current verification (2026-12-25)
+
+- Code commit `672dfb0`: six JavaScript tests and project structure check passed in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51820240493).
+- GitHub Pages root redirects to the game. The deployed v0.2 was visually checked: Green Valley scene, redesigned sprite, take-off, fuel, fire and bomb counters. Full campaign progression and looping were checked in JavaScript tests, not played end-to-end in the live browser.
+- watchOS build is queued; real-device validation remains pending.
 
 ## Future work
 
