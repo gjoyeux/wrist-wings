@@ -8,3 +8,25 @@ main{width:min(720px,100%);margin:auto;padding:36px 20px max(24px,env(safe-area-
 .health-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 3px 8px;font:700 11px/1.2 ui-monospace,monospace;color:var(--muted)}.health-row span{display:flex;align-items:center;gap:5px;flex:1}.health-row span:last-child{justify-content:flex-end}.health-row meter{width:55px;max-width:45%;height:10px}.health-row b{color:var(--green)}.raid-alert{position:absolute;z-index:1;top:5px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#8b233b;color:#fff4e8;padding:3px 7px;border-radius:4px;font:700 clamp(9px,2.4vw,12px)/1.2 ui-monospace,monospace;pointer-events:none}.raid-alert[hidden]{display:none}
 
 .weather{white-space:nowrap}.weather strong{color:#d5e7ff}.instruments{font-size:clamp(9px,2.4vw,11px)}
+
+/* Series 10 preview. The bezel and crown sit outside the display bounds. */
+header{text-align:center;margin-bottom:12px}
+h1{font-size:36px}
+header p{display:none}
+.model{display:flex;gap:12px;align-items:center;justify-content:center;color:var(--muted);font-weight:600;font-size:14px}
+select{background:#132237;color:white;border:1px solid #44627c;padding:8px;border-radius:10px;font:inherit}
+#preview{margin:32px auto 42px;display:flex;justify-content:center;width:calc(100% - 42px)}
+.console{position:relative;flex:none;transform-origin:top center;border:none;background:#020406;border-radius:24% / 20%;padding:20px 8px 24px;display:grid;grid-template-rows:20px 22px 22px 1fr 28px 60px;box-shadow:0 0 0 6px #08090a,0 0 0 9px #5f6970,0 0 0 11px #202831,0 16px 35px 12px #0009}
+.console::after{content:"";position:absolute;left:calc(100% + 10px);top:25%;width:13px;height:15%;border-radius:0 6px 6px 0;background:repeating-linear-gradient(#293239 0 2px,#8e9ca4 2px 4px)}
+.level{text-align:center}
+.status,.health-row,.instruments{padding:0 24px;align-items:center;letter-spacing:0;font-size:13px}
+.health-row{padding:0 16px}
+.instruments{font-size:11px;padding:0 14px}
+.screen{aspect-ratio:auto;min-height:0;border:none;border-radius:18px}
+.panel h2{font-size:26px}
+.panel p{font-size:15px;max-width:285px}
+.controls{margin:0 37px;gap:4px}
+.controls button{font-size:13px;border-radius:16px}
+.turns button{font-size:21px}
+.controls small{font-size:11px}
+main{overflow-x:clip}

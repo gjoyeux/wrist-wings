@@ -6,6 +6,8 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
+**v0.4.2 — Watch preview:** Choose a [Series 10 display](https://support.apple.com/en-la/121202) above the game. The rounded web layout uses 416 × 496 or 374 × 446 pixels including controls and scales down to fit a phone. Switching sizes keeps your flight running.
+
 **v0.4.1 — Up/down controls:** Start a climb or dive facing either way. Hold to loop, then release and press again to steer from the new heading. Pause briefly between Crown gestures.
 
 **v0.4 — Dynamic weather:** Rain, snow and dust storms arrive in waves in the three locations, with gentle gusts that affect the plane and readable weather indicators.

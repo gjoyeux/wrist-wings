@@ -1,6 +1,6 @@
 # Wrist Wings — cross-platform game specification
 
-**Version:** 0.4.1 · **Status:** implemented prototype; watchOS device validation pending.
+**Version:** 0.4.2 · **Status:** implemented prototype; watchOS device validation pending.
 
 ## Goals and non-goals
 
@@ -36,6 +36,8 @@ A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's 
 | Landing | Base button if available; runway contact | L/Base; runway contact |
 
 At takeoff reset pitch to 8 degrees and clear gesture state. Each new UP gesture reduces heading when facing right and increases it when facing left. DOWN does the opposite. Sample the sprite flip once at gesture start and start from actual heading. Keep turning across both verticals until release or reversal. Keys and touch turn at 140 degrees/s. Wheel and Crown gestures also restart after 180 ms idle. Use the shortest signed Crown delta across ±180 and limit target lead to 30 degrees to prevent runaway turns.
+
+Web preview: the rounded Series 10 display includes HUD and controls at 416 × 496 (46 mm default) or 374 × 446 (42 mm). Scale down uniformly on narrow screens. Keep 160 world units vertically and derive camera width from the flight area as in Swift. Changing size preserves the flight.
 
 HUD always includes lives, aircraft HP, airfield HP, score and objectives; fuel, remaining ammunition and mini-map during flight. Both versions use original green (player/base), orange (objectives/rivals), red (raider) and themed landscape art.
 

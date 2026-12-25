@@ -1,8 +1,25 @@
-import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=041';
+import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=042';
 let game=new FlightGame(), pitch=new Pitch(), last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);
-const canvas=$('flight'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+const canvas=$('flight'),ctx=canvas.getContext('2d'),H=160;
+let W;
+function sizeWatch(){
+  const compact=$('model').value==='42';
+  const [width,height]=compact?[374,446]:[416,496];
+  const watch=$('watch'),preview=$('preview');
+  const zoom=Math.min(1,preview.clientWidth/width);
+  Object.assign(watch.style,{width:width+'px',height:height+'px',transform:'scale('+zoom+')'});
+  preview.style.height=height*zoom+'px';
+  canvas.width=width-16;
+  canvas.height=height-196;
+  W=canvas.width*H/canvas.height;
+  const scale=canvas.height/H;
+  ctx.setTransform(scale,0,0,scale,0,0);
+}
+sizeWatch();
+$('model').addEventListener('change',()=>{sizeWatch();render()});
+window.addEventListener('resize',()=>{sizeWatch();render()});
 const green='#87f7b8',orange='#ffa252',sky='#091426';
 const keys=new Set(), held=new Set();
 let lastPhase='ready';
@@ -56,7 +73,7 @@ function render(){
   const camera=Math.min(Math.max(game.p.x-W*.47,0),WORLD-W), rx=x=>x-camera;
   const pal=PALETTES[game.level];
   const grad=ctx.createLinearGradient(0,0,0,142);grad.addColorStop(0,pal.sky);grad.addColorStop(1,pal.horizon);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
-  ctx.fillStyle=game.level===2?'#fff0b0':'#fff4cf';ctx.beginPath();ctx.arc(245-camera*.04,27,13,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=game.level===2?'#fff0b0':'#fff4cf';ctx.beginPath();ctx.arc(W*.82-camera*.04,27,13,0,Math.PI*2);ctx.fill();
   for(let i=0;i<8;i++){const x=((i*181+45)-camera*.22)%W;rect(x,18+(i%3)*15,21,3,'#ffffff8a');rect(x+5,15+(i%3)*15,12,4,'#ffffffa0')}
   for(const [color,factor,base,amp] of [[pal.far,.35,102,17],[pal.near,.64,126,12]]){
     ctx.beginPath();ctx.moveTo(0,160);

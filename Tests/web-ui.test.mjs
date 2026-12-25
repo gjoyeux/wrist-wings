@@ -5,7 +5,7 @@ test('web entry point renders the real campaign and accepts button input',async(
  let frame,angle;
  const nodes=new Map();
  class Element {
-   constructor(){this.listeners={};this.textContent='';this.disabled=false;this.hidden=false;this.width=300;this.height=160;}
+   constructor(){this.style={};this.clientWidth=416;this.listeners={};this.textContent='';this.disabled=false;this.hidden=false;this.width=300;this.height=160;}
    addEventListener(name,fn){this.listeners[name]=fn}
    setPointerCapture(){}
    focus(){}
@@ -19,7 +19,14 @@ test('web entry point renders the real campaign and accepts button input',async(
  globalThis.requestAnimationFrame=f=>{frame=f};
  await import('../docs/play.mjs');
  assert.equal(get('level').textContent,'1/3 Green Valley');assert.equal(get('remaining').textContent,3);assert.equal(get('panel').hidden,false);assert.equal(get('airHP').value,3);assert.equal(get('baseHP').value,3);assert.equal(get('raidAlert').hidden,true);assert.equal(get('weatherText').textContent,'CLEAR');
+ assert.equal(get('watch').style.height,'496px');
  get('launch').listeners.click();
+ get('model').value='42';get('model').listeners.change();
+ assert.equal(get('watch').style.width,'374px');
+ assert.equal(get('watch').style.height,'446px');
+ assert.equal(get('flight').height,250);
+ get('preview').clientWidth=187;window.listeners.resize();
+ assert.equal(get('preview').style.height,'223px');
  assert.equal(get('panel').hidden,true);assert.equal(get('fire').disabled,false);
  get('fire').listeners.click();get('bomb').listeners.click();
  assert.equal(get('ammo').textContent,49);assert.equal(get('bombs').textContent,7);
