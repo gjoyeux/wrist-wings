@@ -252,12 +252,23 @@ struct Pitch {
     private var direction = 0.0
     private var side = 1.0
     private var last = -Double.infinity
+    private var launching = true
+
+    mutating func command(heading: Double, y: Double, now: Double) -> Double {
+        if direction != 0 && now - last < 0.18 { return target }
+        if launching && y > 96 { return target }
+        launching = false
+        direction = 0
+        let dive = y < 26 ? 18.0 : 0.0
+        return FlightGame.uprightFlip(heading) > 0 ? -dive : 180 + dive
+    }
 
     mutating func rotate(from old: Double, to new: Double, heading: Double, now: Double) {
         var delta = new - old
         if delta > 180 { delta -= 360 }
         if delta < -180 { delta += 360 }
         guard delta != 0 else { return }
+        launching = false
         let sign = delta > 0 ? 1.0 : -1.0
         let current = -heading * 180 / Double.pi
         if direction != sign || now - last >= 0.18 {

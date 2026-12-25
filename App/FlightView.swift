@@ -120,7 +120,8 @@ struct FlightView: View {
             let oldLives = game.lives
             let oldRemaining = game.remaining
             let oldHealth = game.health; let oldBase = game.baseHP; let oldRaid = game.raid != nil
-            game.step(dt, crownDegrees: pitch.target)
+            let command = pitch.command(heading: game.heading, y: game.p.y, now: ProcessInfo.processInfo.systemUptime)
+            game.step(dt, crownDegrees: command)
             if game.score > record { record = game.score }
             if game.lives < oldLives || game.baseHP < oldBase { WKInterfaceDevice.current().play(.failure) }
             else if game.health < oldHealth || (!oldRaid && game.raid != nil) { WKInterfaceDevice.current().play(.notification) }
@@ -157,7 +158,7 @@ struct FlightView: View {
                 .font(.system(size: 16, weight: .heavy, design: .monospaced))
                 .foregroundStyle(game.phase == .lost ? Color.red : green)
             if game.phase == .ready {
-                Text("Crown: up / down\nKeep turning to loop.")
+                Text("Crown: up / down\nPause to level out.")
                 Text("Protect your airfield.\nLand to repair and refuel.")
             } else if game.phase == .cleared {
                 Text(Level.all[game.level+1].name)

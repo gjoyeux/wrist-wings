@@ -89,3 +89,13 @@ test('pitch follows facing on new gestures and stays continuous through loops',(
  }
  assert.equal(new Pitch().target,8);
 });
+test('neutral clears the ceiling in either direction and settles level',()=>{
+ for(const heading of [0,Math.PI]){
+  const p=new Pitch(),g=new FlightGame();
+  g.launch();g.p={x:240,y:10};g.heading=heading;
+  p.move(5,heading,0);
+  for(let i=0;i<45;i++)g.step(1/30,p.command(g.heading,g.p.y,i*1000/30));
+  assert.ok(g.p.y>=26 && Math.abs(Math.sin(g.heading))<.001);
+  assert.equal(uprightFlip(g.heading),uprightFlip(heading));
+ }
+});

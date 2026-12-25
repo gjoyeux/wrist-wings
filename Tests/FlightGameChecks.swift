@@ -25,6 +25,19 @@ struct FlightGameChecks {
                 precondition(pitch.target == 8)
             }
         }
+        for heading in [0.0, Double.pi] {
+            var control = Pitch()
+            var plane = FlightGame()
+            plane.launch()
+            plane.p = V2(x: 240, y: 10)
+            plane.heading = heading
+            control.rotate(from: 0, to: 5, heading: heading, now: 0)
+            for i in 0..<45 {
+                let target = control.command(heading: plane.heading, y: plane.p.y, now: Double(i)/30)
+                plane.step(1.0/30, crownDegrees: target)
+            }
+            precondition(plane.p.y >= 26 && abs(sin(plane.heading)) < 0.001)
+        }
         var g = FlightGame()
         precondition(g.phase == .ready && g.remaining == 3 && g.lives == 3)
         g.shoot(); g.dropBomb()

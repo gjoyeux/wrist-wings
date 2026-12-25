@@ -1,4 +1,4 @@
-import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=042';
+import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=043';
 let game=new FlightGame(), pitch=new Pitch(), last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);
@@ -126,7 +126,7 @@ function frame(now){
     const up=keys.has('ArrowUp')||held.has('up'),down=keys.has('ArrowDown')||held.has('down');
     pitch.move((Number(up)-Number(down))*140*dt,game.heading,now,true);
     if(keys.has('Space'))game.shoot();if(keys.has('KeyB'))game.dropBomb();
-    game.step(dt,pitch.target);
+    game.step(dt,pitch.command(game.heading,game.p.y,now));
     if(game.score>best){best=game.score;try{localStorage.setItem('wrist-wings-best',String(best))}catch{}}
   }
   if(game.phase!==lastPhase&&game.phase!=='flying'){resetInput()}

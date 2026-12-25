@@ -8,8 +8,18 @@ export class Pitch {
  target=8;
  direction=0;
  last=-Infinity;
+ launching=true;
+ command(heading,y,now){
+  if(this.direction && (this.held || now-this.last<180))return this.target;
+  if(this.launching && y>96)return this.target;
+  this.launching=false;
+  this.direction=0;
+  const dive=y<26?18:0;
+  return uprightFlip(heading)>0 ? -dive : 180+dive;
+ }
  move(delta,heading,now,held=false){
   if(!delta)return;
+  this.launching=false;
   const current=-heading*180/Math.PI;
   if(this.direction!==Math.sign(delta)||held!==this.held||(!held&&now-this.last>=180)){
    this.direction=Math.sign(delta);

@@ -46,4 +46,5 @@ test('web entry point renders the real campaign and accepts button input',async(
  key('keydown','ArrowDown');advance(2);
  assert.ok(Math.sin(angle)>high);
  key('keyup','ArrowDown');
+ advance(12);assert.ok(Math.abs(Math.sin(angle))<.001);assert.ok(Math.cos(angle)<0);
 });
