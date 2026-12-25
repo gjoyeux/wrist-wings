@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1424"><meta name="description" content="Wrist Wings, a tiny retro biplane arcade game.">
+<title>Wrist Wings · Flight arcade</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><div class="eyebrow"><span class="dot"></span> RETRO FLIGHT ARCADE · V0.1</div><h1>WRIST<span> WINGS</span></h1><p>Old-school flight. A whole world on your wrist.</p></header>
+<section class="console" aria-label="Wrist Wings game">
+<div class="status"><span>♥ <b id="lives">3</b></span><span>PTS <b id="score">0000</b></span><span>BASES <b id="remaining">3</b></span><span>BEST <b id="best">0</b></span></div>
+<div class="screen"><canvas id="flight" width="300" height="160" tabindex="0" aria-label="Scrolling game world"></canvas>
+<div id="panel" class="panel"><div class="kicker" id="panelKicker">FLIGHT READY</div><h2 id="panelTitle">Wrist Wings</h2><p id="panelText">Take off, clear the orange objectives and return to the green runway to refuel.</p><button id="launch">TAKE OFF <span>↗</span></button></div></div>
+<div class="instruments"><div class="fuel"><span>FUEL</span><meter id="fuel" min="0" max="100" value="100" aria-label="Fuel"></meter></div><div class="heading">HEADING <strong id="heading">000°</strong></div></div>
+<div class="controls"><div class="turns"><button id="left" aria-label="Turn left">↶<small>TURN</small></button><button id="right" aria-label="Turn right">↷<small>TURN</small></button></div><button id="fire" class="green">FIRE<small id="ammo">50</small></button><button id="bomb" class="orange">BOMB<small id="bombs">8</small></button><button id="land" class="base" disabled>BASE<small>LAND</small></button></div>
+</section>
+<section class="guide"><div><h3>HOW TO FLY</h3><p>Hold <kbd>←</kbd> or <kbd>→</kbd> to turn. <kbd>Space</kbd> fires, <kbd>B</kbd> drops a bomb and <kbd>L</kbd> lands when the runway is in range. Touch controls and scrolling over the screen also work.</p></div><div><h3>BUILT FOR THE WRIST</h3><p>The native SwiftUI edition uses the Digital Crown. This web edition mirrors its arcade rules so you can test the game on a phone or desktop.</p></div></section>
+<footer>ORIGINAL OPEN-SOURCE GAME · <a href="https://github.com/gjoyeux/wrist-wings">SOURCE &amp; WATCH APP</a> · MIT</footer>
+</main><script type="module" src="play.mjs"></script></body></html>

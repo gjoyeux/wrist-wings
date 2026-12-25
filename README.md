@@ -1,2 +1,79 @@
-# wrist-wings
-Sopwith for iwatch
+# Wrist Wings ✈️
+
+A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (1984), reimagined for Apple Watch Series 10 and modern web browsers.
+
+**[Play the web edition](https://gjoyeux.github.io/wrist-wings/)** · **[MIT License](LICENSE)**
+
+## Gameplay
+
+Take off from your airfield, fly over an illustrated scrolling landscape, defeat the three orange objectives and return to your airfield to refuel. You have three lives and limited ammunition, with a persistent local high score. Everything is single-player, offline-friendly and fictional.
+
+| Action | Apple Watch | Web |
+|---|---|---|
+| Start / restart | Take off button | Take off button, Enter |
+| Pitch / turn | Digital Crown | Hold ← / → or on-screen turn controls; scroll over the game |
+| Fire | Fire button | Space or Fire button |
+| Drop bomb | Bomb button | B or Bomb button |
+| Land | Base button when available | L or Base button when available |
+
+Turn through 180 degrees to fly back. To land, approach the green runway at a low altitude and near-horizontal heading. The game freezes when the watch display is inactive or a web tab is hidden.
+
+## Native watchOS edition
+
+An independent SwiftUI / Canvas app targeting watchOS 10 or later. No iPhone companion app, backend, dependencies or network permissions.
+
+1. Clone this repository, then open `WristWings.xcodeproj` on a Mac with Xcode and the watchOS SDK.
+2. Select the WristWings scheme, choose a Series 10 simulator (42 or 46 mm) and press Run.
+3. For a physical watch, configure your Apple Account in Xcode > Settings > Accounts, select your development team in Signing & Capabilities and adjust the bundle identifier if needed. Pair the phone/watch with Xcode and enable Developer Mode if prompted, then select the watch and press Run. A free Personal Team development installation expires periodically (typically seven days).
+
+See [Apple's independent watchOS apps guide](https://developer.apple.com/documentation/watchos-apps/creating-independent-watchos-apps) and [device/simulator setup guide](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices).
+
+## Web edition
+
+A standalone HTML/CSS/JavaScript game in [docs/](docs/). It mirrors the Swift gameplay rules and palette, with touch, keyboard and wheel controls; it is not an Apple Watch emulator. No analytics, dependencies, servers or account required.
+
+Run locally:
+
+```sh
+python3 -m http.server 8000 --directory docs
+# Visit http://localhost:8000
+```
+
+GitHub Pages: repository Settings → Pages → Deploy from a branch → main → /docs → Save.
+
+## Architecture
+
+See [SPEC.md](SPEC.md) for the platform-neutral gameplay contract and acceptance criteria.
+
+- `App/FlightGame.swift`: pure Swift simulation, independent of watchOS.
+- `App/FlightView.swift`: crown input, touch controls, score and haptics.
+- `App/FlightCanvas.swift`: procedural pixel-style drawing.
+- `docs/game.mjs`: matching JavaScript simulation.
+- `docs/play.mjs`: browser input, rendering and local score storage.
+- `Tests/`: Swift and JavaScript simulation checks and project validation.
+
+## Verification
+
+```sh
+node --test Tests/web.test.mjs
+python3 Tests/check_structure.py
+# On a Mac with Xcode:
+xcrun swiftc App/FlightGame.swift Tests/FlightGameChecks.swift -o /tmp/wrist-wings-checks
+/tmp/wrist-wings-checks
+xcodebuild -project WristWings.xcodeproj -scheme WristWings -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
+
+The native app is a first prototype; compilation, crown feel and UI on a physical Series 10 still need validation on macOS/watchOS. The web edition can exercise the same core gameplay now.
+
+## Roadmap
+
+- [x] Core flight, ground objectives, AI patrols, refuelling and score.
+- [x] Original procedural graphics and native watch interface.
+- [x] JavaScript edition with touch and keyboard controls.
+- [ ] Native build and real-device validation.
+- [ ] Tune turn sensitivity and balancing after playtesting.
+- [ ] More levels and optional pixel themes.
+
+## License and credits
+
+Original implementation and artwork, distributed under the [MIT License](LICENSE). Inspired by the gameplay concept of Sopwith by David L. Clark / BMB Compuscience; no original game code, assets, audio, levels or trademarks are included. Wrist Wings is an independent fan-inspired project, not affiliated with Apple or the original Sopwith developers.
