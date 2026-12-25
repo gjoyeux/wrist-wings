@@ -48,7 +48,7 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 | Life depletion | Included | Included | Pending |
 | Invalid delta and suspension | Included | Included | Pending |
 | Campaign, terrain, turret and sprite loop | Included | Included | Pending |
-| UI / inputs / layout | Xcode build pending | v0.1 live smoke test passed; v0.2 smoke test pending | Pending |
+| UI / inputs / layout | Xcode build pending | v0.2 DOM-stub input/entry smoke test passed; live rendering pending | Pending |
 
 ## Future work
 

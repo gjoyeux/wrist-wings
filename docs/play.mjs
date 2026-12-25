@@ -1,4 +1,4 @@
-import {FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs';
+import {FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=020';
 let game=new FlightGame(), crown=0, last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);

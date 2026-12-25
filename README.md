@@ -59,7 +59,7 @@ See [SPEC.md](SPEC.md) for the platform-neutral gameplay contract and acceptance
 GitHub Actions runs the web checks and attempts an unsigned watchOS simulator build on standard hosted runners while the repository is public. Device testing still requires an Apple Watch.
 
 ```sh
-node --test Tests/web.test.mjs
+node --test Tests/*.test.mjs
 python3 Tests/check_structure.py
 # On a Mac with Xcode:
 xcrun swiftc App/FlightGame.swift Tests/FlightGameChecks.swift -o /tmp/wrist-wings-checks
