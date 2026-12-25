@@ -22,17 +22,13 @@ export class Pitch {
   if(!delta)return;
   this.launching=false;
   const current=-heading*180/Math.PI;
-  if(this.direction!==Math.sign(delta)||held!==this.held||(!held&&now-this.last>=180)){
-   this.direction=Math.sign(delta);
-   this.side=uprightFlip(heading);
-   this.target=current;
-  }
+  this.direction=Math.sign(delta);
+  const side=uprightFlip(heading);
   this.held=held;
   this.last=now;
-  const lead=wrap((this.target-current)*Math.PI/180)*180/Math.PI;
-  const level=this.side>0?0:180;
+  const level=side>0?0:180;
   const offset=wrap((current-level)*Math.PI/180)*180/Math.PI;
-  this.target=level+clamp(offset+clamp(lead+this.side*delta,-30,30),-40,40);
+  this.target=level+clamp(offset+clamp(side*delta,-30,30),-40,40);
  }
 }
 // Fictional, bounded arcade weather; only affects player translation, not projectiles.
@@ -90,12 +86,12 @@ export class FlightGame{
   const dt=clamp(delta,0,.05);this.elapsed+=dt;this.cooldown-=dt;this.bombCooldown-=dt;this.immunity-=dt;
   if(this.turnSide){
    const start=this.turnTime;
-   this.turnTime=Math.min(.6,start+dt);
-   const omega=Math.PI/.6;
+   this.turnTime=Math.min(.3,start+dt);
+   const omega=Math.PI/.3;
    const dx=this.turnSide*46*(Math.sin(omega*this.turnTime)-Math.sin(omega*start))/omega;
    this.p.x=clamp(this.p.x+dx,18,WORLD-18);
-   if(this.turnTime>=.3-1e-9)this.heading=this.steeringHeading;
-   if(this.turnTime>=.6-1e-9)this.turnSide=0;
+   if(this.turnTime>=.15-1e-9)this.heading=this.steeringHeading;
+   if(this.turnTime>=.3-1e-9)this.turnSide=0;
   }else{
    const target=-crownDegrees*Math.PI/180;
    this.heading=wrap(this.heading+clamp(wrap(target-this.heading),-4.2*dt,4.2*dt));

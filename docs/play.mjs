@@ -1,4 +1,4 @@
-import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=052';
+import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=053';
 let game=new FlightGame(), pitch=new Pitch(), last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);
@@ -21,67 +21,73 @@ sizeWatch();
 $('model').addEventListener('change',()=>{sizeWatch();render()});
 window.addEventListener('resize',()=>{sizeWatch();render()});
 const green='#87f7b8',orange='#ffa252',sky='#091426';
-const keys=new Set(), held=new Set();
+const keys=new Set();
+let steering=null;
+function steer(source,input){
+ if(game.phase!=='flying')return;
+ steering={source,input};
+ pitch.direction=0;
+}
+function release(source){
+ if(steering?.source!==source)return;
+ steering=null;
+ pitch.direction=0;
+}
+function bindAction(id,action){
+ const button=$(id);
+ button.addEventListener('pointerdown',e=>{
+  if(button.disabled||e.button!==0)return;
+  e.preventDefault();action();
+ });
+ button.addEventListener('click',e=>{if(!e?.detail&&!e?.pointerType)action()});
+}
 let lastPhase='ready';
 function launch(){if(game.phase==='flying')return;if(game.phase==='won'||game.phase==='lost')game=new FlightGame();resetInput();pitch=new Pitch();game.launch();last=performance.now();canvas.focus({preventScroll:true});render()}
 $('launch').addEventListener('click',launch);
 function land(){if(game.land())resetInput();render()}
-$('land').addEventListener('click',land);
-for(const [id,action] of [['fire',()=>game.shoot()],['bomb',()=>game.dropBomb()]]){$(id).addEventListener('click',()=>{action();render()})}
+bindAction('land',land);
+for(const [id,action] of [['fire',()=>game.shoot()],['bomb',()=>game.dropBomb()]]){bindAction(id,()=>{action();render()})}
 for(const id of ['up','down']){
   const b=$(id);
-  b.addEventListener('pointerdown',e=>{if(b.disabled)return;e.preventDefault();b.setPointerCapture(e.pointerId);held.add(id)});
-  for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>{held.delete(id);pitch.direction=0});
-  b.addEventListener('click',e=>{if(e.detail===0&&game.phase==='flying'){pitch.direction=0;pitch.move(id==='up'?15:-15,game.steeringHeading,performance.now())}})
+  const input=id==='up'?1:-1;
+  b.addEventListener('pointerdown',e=>{
+   if(b.disabled||e.button>0)return;
+   e.preventDefault();b.setPointerCapture(e.pointerId);
+   steer(e.pointerId,input);
+  });
+  for(const event of ['pointerup','pointercancel','lostpointercapture']){
+   b.addEventListener(event,e=>release(e.pointerId));
+  }
+  b.addEventListener('click',e=>{
+   if(e.detail===0&&!e.pointerType&&game.phase==='flying'&&!steering){
+    pitch.move(input*15,game.steeringHeading,performance.now());
+   }
+  });
 }
 function turn(){
  if(!game.beginTurn())return;
- held.clear();keys.delete('ArrowUp');keys.delete('ArrowDown');
+ steering=null;
  pitch=new Pitch(false);
 }
 canvas.addEventListener('click',turn);
-$('turn').addEventListener('click',turn);
+bindAction('turn',turn);
 window.addEventListener('keydown',e=>{
   if(!['ArrowUp','ArrowDown','Space','KeyB','KeyL','KeyT','Enter'].includes(e.code))return;
-  if(e.target instanceof HTMLButtonElement&&['Space','Enter'].includes(e.code))return;
+  if(e.target instanceof HTMLButtonElement&&['Space','Enter'].includes(e.code)){if(e.repeat)e.preventDefault();return}
   e.preventDefault(); if(e.code==='Enter'&&!e.repeat)launch();
   if(e.code==='KeyT'&&!e.repeat)turn();
   if(e.code==='KeyL'&&!e.repeat)land();
-  if(!e.repeat)keys.add(e.code)
+  if(e.repeat)return;
+  if(e.code.startsWith('Arrow'))steer(e.code,e.code==='ArrowUp'?1:-1);
+  else keys.add(e.code)
 });
-window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code.startsWith('Arrow'))pitch.direction=0});
-canvas.addEventListener('wheel',e=>{e.preventDefault();if(game.phase==='flying')pitch.move(-Math.sign(e.deltaY)*12,game.steeringHeading,performance.now())},{passive:false});
-function resetInput(){keys.clear();held.clear();pitch.direction=0}
+window.addEventListener('keyup',e=>{keys.delete(e.code);release(e.code)});
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(game.phase==='flying'&&!steering)pitch.move(-Math.sign(e.deltaY)*12,game.steeringHeading,performance.now())},{passive:false});
+function resetInput(){keys.clear();steering=null;pitch.direction=0}
 window.addEventListener('blur',resetInput);
 document.addEventListener('visibilitychange',()=>{resetInput();last=performance.now()});
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))}
 function poly(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill()}
-// Project the fuselage along the heading and both wings across it.
-function depthTurn(x,y){
- const yaw=Math.PI*game.turnTime/.6;
- const axis=game.turnSide*Math.cos(yaw),depth=Math.sin(yaw);
- const span=15*depth,scale=1-.18*depth,ink='#192832',cream='#f8eaca';
- ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
- const nose=11*axis,tail=-12*axis,wing=3*axis;
- rect(nose-1,-4,2,8,cream);
- for(const side of [-1,1]){
-  const strut=wing+side*span*.72;
-  rect(strut-1,-6,2,10,ink);
-  rect(4*axis+side*4*depth-1,4,2,4,ink);
-  rect(4*axis+side*4*depth-2,7,4,3,ink);
- }
- for(const h of [-8,3]){
-  const width=7*Math.abs(axis)+span;
-  rect(wing-width,h,2*width,3,green);
-  rect(wing-width,h,2*width,1,cream);
- }
- rect(Math.min(nose,tail)-2,-2,Math.abs(nose-tail)+5,5,green);
- rect(-4,-4,8,4,ink);
- rect(tail-2-6*depth,-1,4+12*depth,2,cream);
- rect(tail-1,-6,3,8,green);
- rect(tail-1,-6,3,1,cream);
- ctx.restore();
-}
 function plane(x,y,a,tint){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(1,uprightFlip(a));
  // Hand-drawn pixel biplane: swept tail, fabric wings, cockpit, braces, single profile wheel and tail skid.
  const trim=tint===green?'#267c69':'#ac5133',cream='#f8eaca',ink='#192832';
@@ -151,7 +157,7 @@ function render(){
   if(game.raid){const a=game.raid.p;plane(rx(a.x),a.y,a.y>24?Math.PI+.48:Math.PI,'#f66070');rect(rx(a.x)-2,a.y-13,4,3,'#f32856')}
   for(const s of game.shots)rect(rx(s.p.x)-1,s.p.y-1,s.enemy?3:s.bomb?3:2,s.enemy?5:s.bomb?4:2,s.enemy?'#f32856':s.bomb?orange:'#f7f5cf');
   for(const s of game.sparks){const radius=4+(.45-s.life)*23;ctx.save();ctx.globalAlpha=s.life/.45;rect(rx(s.p.x)-radius,s.p.y-1,radius*2,2,orange);rect(rx(s.p.x)-1,s.p.y-radius,2,radius*2,orange);ctx.restore()}
-  if(game.phase!=='lost'){ctx.save();if(game.phase==='flying'&&game.immunity>0&&Math.floor(game.immunity*10)%2===0)ctx.globalAlpha=.55;if(game.turnSide)depthTurn(rx(game.p.x),game.p.y);else plane(rx(game.p.x),game.p.y,game.heading,green);ctx.restore()}
+  if(game.phase!=='lost'){ctx.save();if(game.phase==='flying'&&game.immunity>0&&Math.floor(game.immunity*10)%2===0)ctx.globalAlpha=.55;plane(rx(game.p.x),game.p.y,game.heading,green);ctx.restore()}
   const mapScale=(W-14)/WORLD;rect(7,154,W-14,4,'#060c17');rect(7+RUNWAY*mapScale,154,2,4,green);for(const h of game.hangars.filter(h=>h.hp>0))rect(7+h.x*mapScale,154,2,4,orange);for(const x of game.tanks)rect(7+x*mapScale,152,3,6,"#ff639e");if(game.raid)rect(7+game.raid.p.x*mapScale,152,3,6,'#f32856');rect(7+game.p.x*mapScale,153,2,6,'#fff');
   $('level').textContent=(game.level+1)+'/'+LEVELS.length+' '+game.levelName;$('lives').textContent=game.lives;$('score').textContent=String(game.score).padStart(4,'0');$('remaining').textContent=game.remaining;$('best').textContent=best;$('fuel').value=game.fuel;$('ammo').textContent=game.ammo;$('bombs').textContent=game.bombs;
   $('weatherText').textContent=game.weather.name;$('airHP').value=game.health;$('baseHP').value=game.baseHP;$('airHealthText').textContent=game.health+'/3';$('baseHealthText').textContent=game.baseHP+'/3';
@@ -177,9 +183,7 @@ function frame(now){
   const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
   if(!document.hidden&&game.phase==='servicing')game.step(dt,0);
   else if(!document.hidden&&game.phase==='flying'){
-    const up=keys.has('ArrowUp')||held.has('up'),down=keys.has('ArrowDown')||held.has('down');
-    if(up&&down)pitch.direction=0;
-    const input=Number(up)-Number(down);
+    const input=steering?.input??0;
     const rate=input*Math.sin(game.steeringHeading)>0?220:120;
     pitch.move(input*rate*dt,game.steeringHeading,now,true);
     if(keys.has('Space'))game.shoot();if(keys.has('KeyB'))game.dropBomb();

@@ -200,12 +200,12 @@ struct FlightGame {
         elapsed += dt; cooldown -= dt; bombCooldown -= dt; immunity -= dt
         if turnSide != 0 {
             let start = turnTime
-            turnTime = min(0.6, start + dt)
-            let omega = Double.pi / 0.6
+            turnTime = min(0.3, start + dt)
+            let omega = Double.pi / 0.3
             let dx = turnSide * 46 * (sin(omega * turnTime) - sin(omega * start)) / omega
             p.x = min(max(p.x + dx, 18), Self.worldWidth-18)
-            if turnTime >= 0.3 - 1e-9 { heading = steeringHeading }
-            if turnTime >= 0.6 - 1e-9 { turnSide = 0 }
+            if turnTime >= 0.15 - 1e-9 { heading = steeringHeading }
+            if turnTime >= 0.3 - 1e-9 { turnSide = 0 }
         } else {
             let target = -crownDegrees * .pi / 180
             let error = Self.wrap(target-heading)
@@ -315,7 +315,6 @@ struct FlightGame {
 struct Pitch {
     private(set) var target = 8.0
     private var direction = 0.0
-    private var side = 1.0
     private var last = -Double.infinity
     private var launching = true
     init(launching: Bool = true) { self.launching = launching }
@@ -337,17 +336,12 @@ struct Pitch {
         launching = false
         let sign = delta > 0 ? 1.0 : -1.0
         let current = -heading * 180 / Double.pi
-        if direction != sign || now - last >= 0.18 {
-            direction = sign
-            side = FlightGame.uprightFlip(heading)
-            target = current
-        }
+        direction = sign
+        let side = FlightGame.uprightFlip(heading)
         last = now
-        let angle = (target - current) * Double.pi / 180
-        let lead = atan2(sin(angle), cos(angle)) * 180 / Double.pi
         let level = side > 0 ? 0.0 : 180.0
         let relative = (current - level) * Double.pi / 180
         let offset = atan2(sin(relative), cos(relative)) * 180 / Double.pi
-        target = level + min(40, max(-40, offset + min(30, max(-30, lead + side * delta))))
+        target = level + min(40, max(-40, offset + min(30, max(-30, side * delta))))
     }
 }

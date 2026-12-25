@@ -39,6 +39,11 @@ struct FlightGameChecks {
             }
             precondition(plane.p.y >= 26 && abs(sin(plane.heading)) < 0.001)
         }
+        var burst = Pitch(launching: false)
+        for i in 0..<600 { burst.rotate(from:0,to:5,heading:0,now:Double(i)/1000) }
+        precondition(burst.target == 5)
+        burst.rotate(from:5,to:0,heading:0,now:0.601)
+        precondition(burst.target == -5)
         var turn = Pitch()
         var pilot = FlightGame()
         pilot.launch()
@@ -46,7 +51,7 @@ struct FlightGameChecks {
             let initialY = pilot.p.y
             precondition(pilot.beginTurn() && !pilot.beginTurn())
             turn = Pitch(launching: false)
-            for i in 0..<18 {
+            for i in 0..<9 {
                 let target = turn.command(heading: pilot.steeringHeading, y: pilot.p.y, now: Double(i)/30)
                 pilot.step(1.0/30, crownDegrees: target)
             }

@@ -173,11 +173,11 @@ test('cruise, fuel and recovery from full pitch',()=>{
  g.p.x=1112;g.step(.01,0);assert.equal(g.p.x,1102);
 });
 
-test('one depth turn holds altitude and accepts immediate pitch on either exit',()=>{
+test('one 2D profile turn holds altitude and accepts immediate pitch on either exit',()=>{
  for(const heading of [-.6,Math.PI-.6])for(const y of [16,68,124])for(const hz of [20,30,60]){
   const g=new FlightGame();g.launch();g.heading=heading;g.p={x:100,y};g.elapsed=5;
   assert.ok(g.beginTurn());assert.ok(!g.beginTurn());
-  for(let i=0;i<hz*.6;i++){
+  for(let i=0;i<hz*.3;i++){
    g.step(1/hz,-40);
    assert.equal(g.p.y,y);
   }
@@ -187,5 +187,15 @@ test('one depth turn holds altitude and accepts immediate pitch on either exit',
   p.move(y===16?-12:12,g.heading,700,true);
   g.step(1/hz,p.command(g.heading,y,700));
   assert.ok(y===16?g.p.y>y:g.p.y<y);
+ }
+});
+
+test('long holds and wheel bursts never bank unconsumed pitch',()=>{
+ for(const held of [true,false]){
+  const p=new Pitch(false);
+  for(let i=0;i<600;i++)p.move(4,0,i,held);
+  assert.equal(p.target,4);
+  p.move(-4,0,601,held);
+  assert.equal(p.target,-4);
  }
 });

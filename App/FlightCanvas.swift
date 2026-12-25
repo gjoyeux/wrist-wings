@@ -118,11 +118,7 @@ struct FlightCanvas: View {
             if game.phase != .lost {
                 var aircraft = c
                 if game.phase == .flying && game.immunity > 0 && Int(game.immunity*10)%2 == 0 { aircraft.opacity = 0.55 }
-                if game.turnSide != 0 {
-                    depthTurn(aircraft,x:rx(game.p.x),y:game.p.y,tint:green)
-                } else {
-                    plane(aircraft,x:rx(game.p.x),y:game.p.y,angle:game.heading,tint:green)
-                }
+                plane(aircraft,x:rx(game.p.x),y:game.p.y,angle:game.heading,tint:green)
             }
             // Mini-map of the entire fictional level.
             let mapY = 154.0
@@ -136,39 +132,6 @@ struct FlightCanvas: View {
             if let raid = game.raid { box(7+raid.x*mapScale,mapY-2,3,6,.red) }
             box(7+game.p.x*mapScale,mapY-1,2,6,.white)
         }
-    }
-
-    private func depthTurn(_ context: GraphicsContext, x: Double, y: Double, tint: Color) {
-        let yaw = Double.pi * game.turnTime / 0.6
-        let axis = game.turnSide * cos(yaw), depth = sin(yaw)
-        let span = 15*depth, scale = 1-0.18*depth
-        let nose = 11*axis, tail = -12*axis, wing = 3*axis
-        let ink = Color(red:0.1,green:0.16,blue:0.2)
-        let cream = Color(red:0.97,green:0.92,blue:0.79)
-        var c = context
-        c.translateBy(x:x,y:y)
-        c.scaleBy(x:scale,y:scale)
-        func rect(_ a:Double,_ b:Double,_ w:Double,_ h:Double,_ color:Color) {
-            c.fill(Path(CGRect(x:a,y:b,width:w,height:h)),with:.color(color))
-        }
-        rect(nose-1,-4,2,8,cream)
-        for side in [-1.0,1.0] {
-            let strut = wing+side*span*0.72
-            let wheel = 4*axis+side*4*depth
-            rect(strut-1,-6,2,10,ink)
-            rect(wheel-1,4,2,4,ink)
-            rect(wheel-2,7,4,3,ink)
-        }
-        for h in [-8.0,3.0] {
-            let width = 7*abs(axis)+span
-            rect(wing-width,h,2*width,3,tint)
-            rect(wing-width,h,2*width,1,cream)
-        }
-        rect(min(nose,tail)-2,-2,abs(nose-tail)+5,5,tint)
-        rect(-4,-4,8,4,ink)
-        rect(tail-2-6*depth,-1,4+12*depth,2,cream)
-        rect(tail-1,-6,3,8,tint)
-        rect(tail-1,-6,3,1,cream)
     }
 
     private func plane(_ context: GraphicsContext, x: Double, y: Double, angle: Double, tint: Color) {

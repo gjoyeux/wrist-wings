@@ -50,7 +50,7 @@ test('web entry point renders the real campaign and accepts button input',async(
  const before=Math.sin(angle);
  get('up').listeners.pointerdown({pointerId:1,preventDefault(){}});
  advance(2);assert.ok(Math.sin(angle)<before);
- get('up').listeners.pointerup();
+ get('up').listeners.pointerup({pointerId:1});
  const high=Math.sin(angle);
  key('keydown','ArrowDown');advance(2);
  assert.ok(Math.sin(angle)>high);
@@ -64,8 +64,20 @@ test('web entry point renders the real campaign and accepts button input',async(
  key('keydown','ArrowUp');advance(9);
  assert.ok(Math.sin(angle)<-.2);
  key('keyup','ArrowUp');key('keyup','ArrowDown');
- get('down').listeners.pointercancel();advance(9);
+ get('down').listeners.pointercancel({pointerId:2});advance(9);
  assert.ok(Math.cos(angle)>.999);
+ // A newer command replaces the old one even when its finger is still down.
+ get('up').listeners.pointerdown({pointerId:8,preventDefault(){}});
+ advance(25);
+ key('keydown','ArrowDown');advance(5);
+ assert.ok(Math.sin(angle)>0);
+ key('keyup','ArrowDown');advance(12);
+ assert.ok(Math.abs(Math.sin(angle))<.001);
+ get('up').listeners.lostpointercapture({pointerId:8});
+ const ammo=get('ammo').textContent;
+ get('fire').listeners.pointerdown({button:0,preventDefault(){}});
+ advance(15);get('fire').listeners.click({detail:1,pointerType:'touch'});
+ assert.equal(get('ammo').textContent,ammo-1);
  for(let i=0;i<8;i++){
   const code=i%2?'ArrowDown':'ArrowUp';
   key('keydown',code);advance(25);key('keyup',code);
