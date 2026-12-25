@@ -1,0 +1,31 @@
+name: Cross-platform checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test Tests/web.test.mjs
+      - run: python3 Tests/check_structure.py
+  watchos:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode version and SDKs
+        run: xcodebuild -version && xcodebuild -showsdks
+      - name: Swift core checks
+        run: |
+          xcrun swiftc App/FlightGame.swift Tests/FlightGameChecks.swift -o /tmp/wrist-wings-checks
+          /tmp/wrist-wings-checks
+      - name: Compile watchOS application without signing
+        run: xcodebuild -project WristWings.xcodeproj -scheme WristWings -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
