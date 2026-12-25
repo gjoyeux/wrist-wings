@@ -1,4 +1,4 @@
-import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=060';
+import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=070';
 let game=new FlightGame(), pitch=new Pitch(), last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);
@@ -44,8 +44,9 @@ function bindAction(id,action){
 let lastPhase='ready';
 function launch(){if(game.phase==='flying')return;if(game.phase==='won'||game.phase==='lost')game=new FlightGame();resetInput();pitch=new Pitch();game.launch();last=performance.now();canvas.focus({preventScroll:true});render()}
 $('launch').addEventListener('click',launch);
+$('go').addEventListener('click',launch);
 function land(){if(game.land())resetInput();render()}
-bindAction('land',land);
+$('land').addEventListener('click',land);
 for(const [id,action] of [['fire',()=>game.shoot()],['bomb',()=>game.dropBomb()]]){bindAction(id,()=>{action();render()})}
 for(const id of ['up','down']){
   const b=$(id);
@@ -134,6 +135,31 @@ function burst(x,y,t){
  }
  ctx.restore();
 }
+function exhaust(x,y,a,time,flying){
+ for(let i=0;i<3;i++){
+  const age=((time*(flying?2:1)+i/3)%1),size=1+age*3;
+  const d=7-age*(flying?31:16);
+  ctx.save();ctx.globalAlpha=.55*(1-age);
+  rect(x+d*Math.cos(a)-size/2,y+d*Math.sin(a)-4-age*7,size,size,'#e2edf0');
+  ctx.restore();
+ }
+}
+function crew(home,t,stage){
+ const walk=Math.min(1,(t-1.5)*1.6),beat=Math.floor(t*7)%2;
+ const ink='#172538',gold='#ffca54',white='#f3f6de';
+ for(const side of [-1,1]){
+  const x=home+side*(34-19*walk),y=141;
+  const shirt=side<0?gold:'#5aeaff',arm=beat+(side===1?1:0);
+  rect(x-3,y-10,6,7,ink);rect(x-2,y-9,4,5,shirt);
+  rect(x-2,y-13,4,4,'#ffce9c');rect(x-3,y-15,6,3,shirt);rect(x-4,y-13,8,1,ink);
+  rect(x-3-beat,y-4,2,4,ink);rect(x+1+beat,y-4,2,4,ink);
+  rect(x-side*5-1,y-7-arm,5,2,shirt);
+  const hand=x-side*6;
+  if(stage===1){rect(hand-3,y-6-arm,6,5,'#9b5e39');rect(hand-2,y-5-arm,4,1,gold)}
+  if(stage===2){rect(x+side*6-3,y-7,6,7,'#ec5844');rect(x+side*6-2,y-9,4,2,ink);rect(hand-1,y-7,2,7,ink);rect(x-6,y-1,13,1,ink)}
+  if(stage===3){rect(hand,y-12+beat*3,2,6,white);rect(hand-1,y-13+beat*3,4,2,white);if(beat)rect(hand-side*3,y-15,2,2,gold)}
+ }
+}
 function render(){
   const camera=Math.min(Math.max(game.p.x-W*.47,0),WORLD-W), rx=x=>x-camera;
   const pal=PALETTES[game.level];
@@ -184,21 +210,25 @@ function render(){
     rect(rx(s.p.x)-4,s.p.y-2,9,4,'#e32655');
     rect(rx(s.p.x)-2,s.p.y-1,5,2,'#fff6ab');
   }else rect(rx(s.p.x)-1,s.p.y-1,s.enemy?3:s.bomb?3:2,s.enemy?5:s.bomb?4:2,s.enemy?'#f32856':s.bomb?orange:'#f7f5cf');
+  if(game.phase==='flying'||(game.phase==='servicing'&&(game.pitStage===0||game.pitStage===4))){
+    exhaust(rx(game.p.x),game.p.y,game.heading,game.elapsed,game.phase==='flying');
+  }
   if(game.phase!=='lost'){ctx.save();if(game.phase==='flying'&&game.immunity>0&&Math.floor(game.immunity*10)%2===0)ctx.globalAlpha=.55;plane(rx(game.p.x),game.p.y,game.heading,green);ctx.restore()}
+  if(game.phase==='servicing'&&game.service>=1.5)crew(home,game.service,game.pitStage);
   const mapScale=(W-14)/WORLD;rect(7,154,W-14,4,'#060c17');rect(7+RUNWAY*mapScale,154,2,4,green);for(const h of game.hangars.filter(h=>h.hp>0))rect(7+h.x*mapScale,154,2,4,orange);for(const x of game.tanks)rect(7+x*mapScale,152,3,6,"#ff639e");if(game.raid)rect(7+game.raid.p.x*mapScale,152,3,6,'#f32856');rect(7+game.p.x*mapScale,153,2,6,'#fff');
   $('level').textContent=(game.level+1)+'/'+LEVELS.length+' '+game.levelName;$('lives').textContent=game.lives;$('score').textContent=String(game.score).padStart(4,'0');$('remaining').textContent=game.remaining;$('best').textContent=best;$('fuel').value=game.fuel;$('ammo').textContent=game.ammo;$('bombs').textContent=game.bombs;
   $('weatherText').textContent=game.weather.name;$('airHP').value=game.health;$('baseHP').value=game.baseHP;$('airHealthText').textContent=game.health+'/3';$('baseHealthText').textContent=game.baseHP+'/3';
-  $('raidAlert').hidden=!(game.raidWarning||game.tankWarning)||game.phase!=='flying';
+  const pit=game.phase==='servicing';
+  $('raidAlert').hidden=!(game.raidWarning||game.tankWarning)||(!pit&&game.phase!=='flying');
   $('raidAlert').textContent=game.tankWarning?'TANK · '+Math.ceil(game.tankCountdown)+' s'+(game.raidWarning?' + RAID':''):'⚠ AIRFIELD UNDER THREAT';
   $('heading').textContent=String(Math.round(((-game.heading*180/Math.PI)%360+360)%360)).padStart(3,'0')+'°';
-  const flying=game.phase==='flying';$('panel').hidden=flying;$('up').disabled=$('down').disabled=!flying;$('fire').disabled=!flying||game.ammo===0;$('bomb').disabled=!flying||game.bombs===0;$('land').disabled=!game.canLand;
+  const flying=game.phase==='flying';$('panel').hidden=flying||pit;$('up').disabled=$('down').disabled=!flying;$('fire').disabled=!flying||game.ammo===0;$('bomb').disabled=!flying||game.bombs===0;$('land').disabled=!game.canLand;
   $('turn').disabled=!flying||!!game.turnSide;
-  $('launch').disabled=game.phase==='servicing';
-  if(game.phase==='servicing'){
-    $('panelKicker').textContent='AT HOME';
-    $('panelTitle').textContent='Refuel & reload';
-    $('panelText').textContent='Repairing aircraft and replenishing supplies';
-    $('launch').textContent=Math.ceil(game.service)+' s';
+  $('pit').hidden=!pit;$('controls').hidden=pit;
+  if(pit){
+    $('pitStage').textContent=game.pitLabel+(game.service<14?' · '+(14-game.service).toFixed(1)+' s':' · FULL');
+    $('pitBar').value=game.pitProgress;
+    $('stock').textContent='AMMO '+game.ammo+'  B '+game.bombs+'  F '+Math.floor(game.fuel)+'%';
   }else if(!flying){
     $('panelKicker').textContent=game.phase==='won'?'CAMPAIGN COMPLETE':game.phase==='cleared'?'MISSION COMPLETE':game.phase==='lost'?'MISSION FAILED':'FLIGHT READY';
     $('panelTitle').textContent=game.phase==='won'?'Victory!':game.phase==='cleared'?'Next: '+LEVELS[game.level+1].name:game.phase==='lost'?(game.lossReason==='base'?'Airfield lost':'Game over'):game.levelName;
@@ -217,8 +247,8 @@ function frame(now){
     const wasTurning=game.turnSide;
     game.step(dt,pitch.command(game.steeringHeading,game.p.y,now));
     if(!wasTurning&&game.turnSide){steering=null;pitch=new Pitch(false)}
-    if(game.score>best){best=game.score;try{localStorage.setItem('wrist-wings-best',String(best))}catch{}}
   }
+  if(game.score>best){best=game.score;try{localStorage.setItem('wrist-wings-best',String(best))}catch{}}
   if(game.phase!==lastPhase&&game.phase!=='flying'){resetInput()}
   lastPhase=game.phase;render();requestAnimationFrame(frame)
 }

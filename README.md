@@ -6,6 +6,8 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
+**v0.7 — Live pit stops:** LAND starts a two-second approach. Pixel mechanics reload rounds and bombs (3 s), refuel (4 s), then repair the plane (5 s). Press GO at any moment, even on approach. Keep the supplies already loaded. The airfield stays vulnerable, even after the crew finishes. Watch the engine exhaust return when service ends.
+
 **v0.6 — Air encounters:** The plane turns back at either edge. A falling bomb can score a direct hit on an airborne patrol or red raider. Watch for bright horizontal shots from enemy aircraft. Explosions scatter pixel embers and leave brief smoke clouds.
 
 **v0.5.3 — Side-view turns:** TURN mirrors the original sprite in 0.3 seconds without climbing. The latest pitch press takes over immediately. Releasing it returns to neutral without replaying older presses. Previous pitch commands clear on entry. Press and hold UP or DOWN during the turn to steer on exit.
@@ -37,9 +39,10 @@ Take off from your airfield, fly over an illustrated scrolling landscape, clear 
 | Reverse direction | TURN or tap flight area | TURN, T or tap flight area |
 | Fire | Fire button | Space or Fire button |
 | Drop bomb | Bomb button | B or Bomb button |
+| Leave pit | GO | GO or Enter |
 | Land | LAND near home | L or LAND near home |
 
-Press TURN or tap the flight area to fly back. Within 100 units of home, LAND works at any height. Wait three seconds for fuel, ammunition, bombs and repairs before taking off again. The game freezes when the watch display is inactive or a web tab is hidden.
+Press TURN or tap the flight area to fly back. Within 100 units of home, LAND works at any height. Press GO or Enter to leave immediately, or stay for 14 seconds of service. The game freezes when the watch display is inactive or a web tab is hidden.
 
 ## Native watchOS edition
 

@@ -34,11 +34,11 @@ test('web entry point renders the real campaign and accepts button input',async(
  let now=performance.now();
  const advance=n=>{while(n--)frame(now+=50)};
  get('land').listeners.click();advance(30);
- assert.equal(get('launch').disabled,true);assert.equal(get('ammo').textContent,49);
+ assert.equal(get('pit').hidden,false);assert.equal(get('go').disabled,false);assert.equal(get('ammo').textContent,49);
  document.hidden=true;advance(65);document.hidden=false;
- assert.equal(get('launch').disabled,true);
- advance(31);assert.equal(get('launch').disabled,false);assert.equal(get('ammo').textContent,50);
- get('launch').listeners.click();now=performance.now();
+ assert.equal(get('pit').hidden,false);assert.equal(get('go').disabled,false);
+ advance(71);assert.ok(get('pitStage').textContent.startsWith('REFUEL'));assert.equal(get('ammo').textContent,50);
+ get('go').listeners.click();now=performance.now();assert.equal(get('pit').hidden,true);
  const key=(event,code)=>window.listeners[event]({code,preventDefault(){}});
  key('keydown','ArrowUp');
  advance(2);assert.ok(angle<-.25);

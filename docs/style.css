@@ -37,3 +37,9 @@ main{overflow-x:clip}
 #turn{color:#90e6ff}
 #land:enabled{color:#071621;background:var(--green)}
 #land:enabled small{color:inherit}
+
+#controls[hidden],#pit[hidden]{display:none}
+#pit{display:grid;grid-template-columns:1fr 86px;align-items:center;gap:14px;margin:0 42px;font:700 12px/1.25 ui-monospace,monospace}
+#pit strong{color:var(--green);letter-spacing:.07em}
+#pitBar{display:block;width:100%;accent-color:var(--green);height:9px;margin:3px 0}
+#go{color:#081321;background:var(--green);border-radius:18px;font-size:17px}

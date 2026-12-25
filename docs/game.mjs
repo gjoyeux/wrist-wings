@@ -12,7 +12,7 @@ export class Pitch {
  constructor(launching=true){this.launching=launching}
  command(heading,y,now){
   if(this.direction && (this.held || now-this.last<180))return this.target;
-  if(this.launching && y>96)return this.target;
+  if(this.launching && y>96)return uprightFlip(heading)>0?8:172;
   this.launching=false;
   this.direction=0;
   const dive=y<26?18:0;
@@ -67,9 +67,43 @@ export class FlightGame{
   this.heading=this.turnSide>0?0:Math.PI;
   return true;
  }
- launch(){if(this.phase==='cleared'){this.level++;this.loadLevel();this.phase='ready'}if(this.phase!=='ready')return;this.phase='flying';this.p={x:RUNWAY,y:126};this.turnSide=0;this.heading=-.16;this.immunity=1.5}
+ launch(){
+  if(this.phase==='servicing'){
+   const side=this.service<2?this.arrival.side:1;
+   this.phase='flying';this.p.y=Math.min(126,this.p.y);
+   this.heading=side>0?-.16:Math.PI+.16;this.immunity=1.5;
+   return;
+  }
+  if(this.phase==='cleared'){this.level++;this.loadLevel();this.phase='ready'}if(this.phase!=='ready')return;this.phase='flying';this.p={x:RUNWAY,y:126};this.turnSide=0;this.heading=-.16;this.immunity=1.5}
  resetPlane(){this.p={x:RUNWAY,y:GROUND-10};this.health=3;this.turnSide=0;this.heading=0;this.fuel=100;this.ammo=50;this.bombs=8;this.shots=[];this.cooldown=0;this.bombCooldown=0;this.immunity=0}
- land(){if(!this.canLand)return false;this.phase='servicing';this.service=3;this.p={x:RUNWAY,y:132};this.turnSide=0;this.heading=0;this.shots=[];return true}
+ get pitStage(){return this.service<2?0:this.service<5?1:this.service<9?2:this.service<14?3:4}
+ get pitLabel(){return ['LANDING','RELOAD','REFUEL','REPAIR','READY'][this.pitStage]}
+ get pitProgress(){
+  const i=this.pitStage,limits=[0,2,5,9,14];
+  return i===4?1:(this.service-limits[i])/(limits[i+1]-limits[i]);
+ }
+ land(){
+  if(!this.canLand)return false;
+  this.phase='servicing';this.service=0;this.turnSide=0;
+  this.arrival={...this.p,side:this.p.x>RUNWAY?-1:this.p.x<RUNWAY?1:uprightFlip(this.heading),
+   ammo:this.ammo,bombs:this.bombs,fuel:this.fuel,health:this.health};
+  return true;
+ }
+ advancePit(dt){
+  const a=this.arrival;
+  this.service=Math.min(14,this.service+dt);
+  for(const edge of [2,5,9,14])if(Math.abs(this.service-edge)<1e-8)this.service=edge;
+  const t=this.service;
+  const u=Math.min(1,t/2),glide=Math.min(1,t/1.5);
+  this.p.x=a.x+(RUNWAY-a.x)*u*(2-u);
+  this.p.y=132+(Math.min(132,a.y)-132)*(1-glide)**2;
+  this.heading=(a.side<0?Math.PI:0)+a.side*.2*(1-glide);
+  const load=clamp((t-2)/3,0,1);
+  this.ammo=a.ammo+Math.floor((50-a.ammo)*load+1e-8);
+  this.bombs=a.bombs+Math.floor((8-a.bombs)*load+1e-8);
+  this.fuel=a.fuel+(100-a.fuel)*clamp((t-5)/4,0,1);
+  this.health=a.health+Math.floor((3-a.health)*clamp((t-9)/5,0,1)+1e-8);
+ }
  damage(){if(this.phase!=='flying'||this.immunity>0)return false;this.health--;this.spark(this.p);this.immunity=1.1;if(this.health<=0)this.crash();return true}
  spark(p){this.sparks.push({p:{...p},life:.9})}
  crash(){if(this.phase!=='flying')return;this.lives--;this.spark(this.p);if(this.lives<=0){this.phase='lost';this.lossReason='aircraft';this.shots=[]}else{this.resetPlane();this.phase='ready'}}
@@ -83,32 +117,31 @@ export class FlightGame{
   this.airCooldown=3.5;
  }
  step(delta,crownDegrees){
-  if(this.phase==='servicing'&&Number.isFinite(delta)){
-   this.service-=clamp(delta,0,.05);
-   if(this.service<1e-8){this.service=0;this.resetPlane();this.phase='ready'}
-   return;
-  }
-  if(this.phase!=='flying'||!Number.isFinite(delta)||!Number.isFinite(crownDegrees))return;
+  const parked=this.phase==='servicing';
+  if((!parked&&this.phase!=='flying')||!Number.isFinite(delta)||!Number.isFinite(crownDegrees))return;
   const dt=clamp(delta,0,.05);this.elapsed+=dt;this.airCooldown-=dt;this.cooldown-=dt;this.bombCooldown-=dt;this.immunity-=dt;
-  if(this.turnSide){
-   const start=this.turnTime;
-   this.turnTime=Math.min(.3,start+dt);
-   const omega=Math.PI/.3;
-   const dx=this.turnSide*46*(Math.sin(omega*this.turnTime)-Math.sin(omega*start))/omega;
-   this.p.x=clamp(this.p.x+dx,18,WORLD-18);
-   if(this.turnTime>=.15-1e-9)this.heading=this.steeringHeading;
-   if(this.turnTime>=.3-1e-9)this.turnSide=0;
-  }else{
-   const target=-crownDegrees*Math.PI/180;
-   this.heading=wrap(this.heading+clamp(wrap(target-this.heading),-4.2*dt,4.2*dt));
-   const speed=46+Math.sin(this.heading)*5,w=this.weather;
-   this.p.x=clamp(this.p.x+(Math.cos(this.heading)*speed+w.dx)*dt,18,WORLD-18);
-   this.p.y=Math.max(16,this.p.y+(Math.sin(this.heading)*speed+w.dy)*dt);
-   const right=Math.cos(this.heading)>0;
-   if(dt>0&&(right?this.p.x>=WORLD-24:this.p.x<=24))this.beginTurn();
+  if(parked)this.advancePit(dt);
+  else{
+   if(this.turnSide){
+    const start=this.turnTime;
+    this.turnTime=Math.min(.3,start+dt);
+    const omega=Math.PI/.3;
+    const dx=this.turnSide*46*(Math.sin(omega*this.turnTime)-Math.sin(omega*start))/omega;
+    this.p.x=clamp(this.p.x+dx,18,WORLD-18);
+    if(this.turnTime>=.15-1e-9)this.heading=this.steeringHeading;
+    if(this.turnTime>=.3-1e-9)this.turnSide=0;
+   }else{
+    const target=-crownDegrees*Math.PI/180;
+    this.heading=wrap(this.heading+clamp(wrap(target-this.heading),-4.2*dt,4.2*dt));
+    const speed=46+Math.sin(this.heading)*5,w=this.weather;
+    this.p.x=clamp(this.p.x+(Math.cos(this.heading)*speed+w.dx)*dt,18,WORLD-18);
+    this.p.y=Math.max(16,this.p.y+(Math.sin(this.heading)*speed+w.dy)*dt);
+    const right=Math.cos(this.heading)>0;
+    if(dt>0&&(right?this.p.x>=WORLD-24:this.p.x<=24))this.beginTurn();
+   }
+   this.fuel=Math.max(0,this.fuel-dt);
+   if(this.p.y>=this.ground(this.p.x)-5){if(Math.abs(this.p.x-RUNWAY)<52&&Math.abs(Math.sin(this.heading))<.6&&this.land())return;this.damage();if(this.phase!=='flying')return;this.p.y=this.ground(this.p.x)-15;this.heading=Math.cos(this.heading)>=0?-.45:Math.PI+.45}if(this.fuel<=0){this.crash();return}
   }
-  this.fuel=Math.max(0,this.fuel-dt);
-  if(this.p.y>=this.ground(this.p.x)-5){if(Math.abs(this.p.x-RUNWAY)<52&&Math.abs(Math.sin(this.heading))<.6&&this.land())return;this.damage();if(this.phase!=='flying')return;this.p.y=this.ground(this.p.x)-15;this.heading=Math.cos(this.heading)>=0?-.45:Math.PI+.45}if(this.fuel<=0){this.crash();return}
   const base=this.hangars.find(h=>!h.kind&&h.hp>0);
   if(!this.tanks.length){
    this.tankTimer-=dt;
@@ -132,7 +165,7 @@ export class FlightGame{
    const x=r.home-90*Math.sin(r.phase*.55);
    r.p={x,y:Math.min(this.ground(x)-8,Math.max(36,this.ground(r.home)-8-48*r.phase))};
   }
-  if(this.rivals.some(r=>r.hp>0&&distance(this.p,r.p)<11)){this.damage();if(this.phase!=='flying')return}
+  if(!parked&&this.rivals.some(r=>r.hp>0&&distance(this.p,r.p)<11)){this.damage();if(this.phase!=='flying')return}
   if(!this.raid){this.raidTimer-=dt;if(base&&this.raidTimer<=1e-8)this.raid={p:{x:base.x,y:this.ground(base.x)-8}}}
   if(this.raid){this.raid.p.x-=32*dt;this.raid.p.y=Math.max(24,this.raid.p.y-50*dt);if(this.raid.p.x<=RUNWAY){this.baseHP--;this.spark({x:RUNWAY,y:125});this.raid=null;this.raidTimer=[18,16,14][this.level];if(this.baseHP<=0){this.phase='lost';this.lossReason='base';this.shots=[];return}}}
   if(this.raid)this.airFire(this.raid.p,-1);
@@ -142,7 +175,7 @@ export class FlightGame{
   for(const [i,h] of this.hangars.entries())if(h.kind===1&&h.hp>0){h.cooldown-=dt;if(h.cooldown<=0&&Math.abs(this.p.x-h.x)<170){h.cooldown=4.5;this.shots.push({p:{x:h.x,y:this.ground(h.x)-14},v:{x:i%2?14:-14,y:-68},life:2,bomb:false,enemy:true})}}
   for(const s of this.shots){if(s.bomb)s.v.y+=dt*110;s.p.x+=s.v.x*dt;s.p.y+=s.v.y*dt;s.life-=dt}
   for(const s of this.shots.filter(s=>s.life>0)){
-   if(s.enemy){if(distance(s.p,this.p)<8){this.damage();s.life=0;if(this.phase!=='flying')return}if(s.p.y>=this.ground(s.p.x))s.life=0;continue}
+   if(s.enemy){if(!parked&&distance(s.p,this.p)<8){this.damage();s.life=0;if(this.phase!=='flying')return}if(s.p.y>=this.ground(s.p.x))s.life=0;continue}
    const impact=s.bomb&&s.p.y>=this.ground(s.p.x)-3;
    const tank=this.tanks.findIndex(x=>impact?Math.abs(x-s.p.x)<=23:!s.bomb&&Math.hypot(x-s.p.x,this.ground(x)-5-s.p.y)<9);
    if(tank>=0){this.tanks.splice(tank,1);this.tankTimer=20;this.tankCountdown=6;this.score+=40;this.spark(s.p);s.life=0;if(!impact)continue}

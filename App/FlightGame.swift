@@ -137,6 +137,14 @@ struct FlightGame {
         return true
     }
     mutating func launch() {
+        if phase == .servicing {
+            let side = service < 2 ? arrival.side : 1
+            phase = .flying
+            p.y = min(126,p.y)
+            heading = side > 0 ? -0.16 : .pi + 0.16
+            immunity = 1.5
+            return
+        }
         if phase == .cleared {
             level += 1; loadLevel(); phase = .ready
         }
@@ -146,11 +154,33 @@ struct FlightGame {
         turnSide = 0; heading = -0.16
         immunity = 1.5
     }
+    private var arrival = (p:V2(x:100,y:132),side:1.0,ammo:50,bombs:8,fuel:100.0,health:3)
+    var pitStage: Int { service < 2 ? 0 : service < 5 ? 1 : service < 9 ? 2 : service < 14 ? 3 : 4 }
+    var pitLabel: String { ["LANDING","RELOAD","REFUEL","REPAIR","READY"][pitStage] }
+    var pitProgress: Double {
+        let i = pitStage, limits = [0.0,2,5,9,14]
+        return i == 4 ? 1 : (service-limits[i])/(limits[i+1]-limits[i])
+    }
     mutating func land() -> Bool {
         guard canLand else { return false }
-        phase = .servicing; service = 3; turnSide = 0; heading = 0; shots.removeAll()
-        p = V2(x:Self.runway,y:132)
+        phase = .servicing; service = 0; turnSide = 0
+        let side = p.x > Self.runway ? -1.0 : (p.x < Self.runway ? 1.0 : Self.uprightFlip(heading))
+        arrival = (p,side,ammo,bombs,fuel,health)
         return true
+    }
+    private mutating func advancePit(_ dt: Double) {
+        service = min(14,service+dt)
+        for edge in [2.0,5,9,14] where abs(service-edge) < 1e-8 { service = edge }
+        let a = arrival, t = service
+        let u = min(1,t/2), glide = min(1,t/1.5)
+        p.x = a.p.x + (Self.runway-a.p.x)*u*(2-u)
+        p.y = 132 + (min(132,a.p.y)-132)*(1-glide)*(1-glide)
+        heading = (a.side < 0 ? Double.pi : 0) + a.side*0.2*(1-glide)
+        let load = min(1,max(0,(t-2)/3))
+        ammo = a.ammo + Int(Double(50-a.ammo)*load+1e-8)
+        bombs = a.bombs + Int(Double(8-a.bombs)*load+1e-8)
+        fuel = a.fuel + (100-a.fuel)*min(1,max(0,(t-5)/4))
+        health = a.health + Int(Double(3-a.health)*min(1,max(0,(t-9)/5))+1e-8)
     }
     mutating private func resetPlane() {
         p = V2(x: Self.runway, y: Self.groundY-10)
@@ -199,40 +229,40 @@ struct FlightGame {
         airCooldown = 3.5
     }
     mutating func step(_ delta: Double, crownDegrees: Double) {
-        if phase == .servicing && delta.isFinite {
-            service -= min(max(delta,0),0.05)
-            if service < 1e-8 { service = 0; resetPlane(); phase = .ready }
-            return
-        }
-        guard phase == .flying, delta.isFinite, crownDegrees.isFinite else { return }
+        let parked = phase == .servicing
+        guard parked || phase == .flying, delta.isFinite, crownDegrees.isFinite else { return }
         let dt = min(max(delta, 0), 0.05)
         elapsed += dt; airCooldown -= dt; cooldown -= dt; bombCooldown -= dt; immunity -= dt
-        if turnSide != 0 {
-            let start = turnTime
-            turnTime = min(0.3, start + dt)
-            let omega = Double.pi / 0.3
-            let dx = turnSide * 46 * (sin(omega * turnTime) - sin(omega * start)) / omega
-            p.x = min(max(p.x + dx, 18), Self.worldWidth-18)
-            if turnTime >= 0.15 - 1e-9 { heading = steeringHeading }
-            if turnTime >= 0.3 - 1e-9 { turnSide = 0 }
+        if parked {
+            advancePit(dt)
         } else {
-            let target = -crownDegrees * .pi / 180
-            let error = Self.wrap(target-heading)
-            heading = Self.wrap(heading + min(max(error, -4.2*dt), 4.2*dt))
-            let speed = 46.0 + sin(heading)*5
-            let w = weather
-            p = p+V2(x: cos(heading)*speed+w.dx, y: sin(heading)*speed+w.dy)*dt
-            p.x = min(max(p.x, 18), Self.worldWidth-18); p.y = max(16,p.y)
-            let atEdge = cos(heading) > 0 ? p.x >= Self.worldWidth-24 : p.x <= 24
-            if dt > 0 && atEdge { _ = beginTurn() }
+            if turnSide != 0 {
+                let start = turnTime
+                turnTime = min(0.3, start + dt)
+                let omega = Double.pi / 0.3
+                let dx = turnSide * 46 * (sin(omega * turnTime) - sin(omega * start)) / omega
+                p.x = min(max(p.x + dx, 18), Self.worldWidth-18)
+                if turnTime >= 0.15 - 1e-9 { heading = steeringHeading }
+                if turnTime >= 0.3 - 1e-9 { turnSide = 0 }
+            } else {
+                let target = -crownDegrees * .pi / 180
+                let error = Self.wrap(target-heading)
+                heading = Self.wrap(heading + min(max(error, -4.2*dt), 4.2*dt))
+                let speed = 46.0 + sin(heading)*5
+                let w = weather
+                p = p+V2(x: cos(heading)*speed+w.dx, y: sin(heading)*speed+w.dy)*dt
+                p.x = min(max(p.x, 18), Self.worldWidth-18); p.y = max(16,p.y)
+                let atEdge = cos(heading) > 0 ? p.x >= Self.worldWidth-24 : p.x <= 24
+                if dt > 0 && atEdge { _ = beginTurn() }
+            }
+            fuel = max(0, fuel-dt)
+            if p.y >= ground(p.x)-5 {
+                if abs(p.x-Self.runway) < 52 && abs(sin(heading)) < 0.6 && land() { return }; damage()
+                guard phase == .flying else { return }
+                p.y = ground(p.x)-15; heading = cos(heading) >= 0 ? -0.45 : .pi+0.45
+            }
+            if fuel <= 0 { crash(); return }
         }
-        fuel = max(0, fuel-dt)
-        if p.y >= ground(p.x)-5 {
-            if abs(p.x-Self.runway) < 52 && abs(sin(heading)) < 0.6 && land() { return }; damage()
-            guard phase == .flying else { return }
-            p.y = ground(p.x)-15; heading = cos(heading) >= 0 ? -0.45 : .pi+0.45
-        }
-        if fuel <= 0 { crash(); return }
         let base = hangars.first { $0.kind == 0 && $0.hp > 0 }
         if tanks.isEmpty {
             tankTimer -= dt
@@ -259,7 +289,7 @@ struct FlightGame {
             let x = home-90*sin(t*0.55)
             let y = min(ground(x)-8,max(36,ground(home)-8-48*t))
             rivals[i].p = V2(x:x,y:y)
-            if distance(p, rivals[i].p) < 11 { damage(); if phase != .flying { return } }
+            if !parked && distance(p, rivals[i].p) < 11 { damage(); if phase != .flying { return } }
         }
         if raid == nil {
             raidTimer -= dt
@@ -294,7 +324,7 @@ struct FlightGame {
         for i in shots.indices where shots[i].life > 0 {
             let s = shots[i]
             if s.enemy {
-                if distance(s.p,p)<8 { damage(); shots[i].life = 0; if phase != .flying { return } }
+                if !parked && distance(s.p,p)<8 { damage(); shots[i].life = 0; if phase != .flying { return } }
                 if s.p.y >= ground(s.p.x) { shots[i].life = 0 }
                 continue
             }
@@ -337,7 +367,7 @@ struct Pitch {
 
     mutating func command(heading: Double, y: Double, now: Double) -> Double {
         if direction != 0 && now - last < 0.18 { return target }
-        if launching && y > 96 { return target }
+        if launching && y > 96 { return FlightGame.uprightFlip(heading) > 0 ? 8 : 172 }
         launching = false
         direction = 0
         let dive = y < 26 ? 18.0 : 0.0

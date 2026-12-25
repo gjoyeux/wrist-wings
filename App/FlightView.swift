@@ -33,7 +33,7 @@ struct FlightView: View {
             FlightCanvas(game: game)
                 .clipShape(RoundedRectangle(cornerRadius: 9))
                 .overlay(alignment: .top) {
-                    if game.phase == .flying {
+                    if game.phase == .flying || game.phase == .servicing {
                         HStack(spacing: 5) {
                             Text("FUEL")
                                 .font(.system(size: 8, weight: .bold, design: .monospaced))
@@ -59,10 +59,7 @@ struct FlightView: View {
                     }
                 }
                 .overlay {
-                    if game.phase == .servicing {
-                        Text("REFUEL & RELOAD  " + String(Int(ceil(game.service))) + "s")
-                            .font(.caption.bold()).padding(5).background(.black, in: Capsule())
-                    } else if game.phase != .flying { statusPanel }
+                    if game.phase != .servicing && game.phase != .flying { statusPanel }
                 }
                 .accessibilityLabel("Flight area, \(game.remaining) targets")
                 .focusable()
@@ -93,7 +90,19 @@ struct FlightView: View {
                             crownFocus = true
                     }.disabled(!game.canLand)
                 } else if game.phase == .servicing {
-                    ProgressView(value: 3-game.service, total: 3).tint(green).frame(height:34)
+                    VStack(spacing: 2) {
+                        Text(game.pitLabel + " " + String(Int(ceil(14-game.service))) + "s")
+                        ProgressView(value: game.pitProgress).tint(green)
+                        Text("AMMO " + String(game.ammo) + "  B " + String(game.bombs))
+                    }.font(.system(size: 9, weight: .bold, design: .monospaced))
+                    Button("GO") {
+                        pitch = Pitch()
+                        game.launch()
+                        lastTick = Date()
+                        crownFocus = true
+                        WKInterfaceDevice.current().play(.start)
+                    }.buttonStyle(.borderedProminent).tint(green).foregroundStyle(.black)
+                    .frame(width:55)
                 } else {
                     Button {
                         if game.phase == .won || game.phase == .lost { game = FlightGame() }
@@ -122,8 +131,7 @@ struct FlightView: View {
             let dt = date.timeIntervalSince(lastTick)
             lastTick = date
             guard scenePhase == .active, !dimmed else { return }
-            if game.phase == .servicing { game.step(dt,crownDegrees:0); return }
-            guard game.phase == .flying else { return }
+            guard game.phase == .flying || game.phase == .servicing else { return }
             let oldPhase = game.phase
             let oldLives = game.lives
             let oldRemaining = game.remaining

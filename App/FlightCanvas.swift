@@ -117,10 +117,16 @@ struct FlightCanvas: View {
                 box(rx(shot.p.x)-1,shot.p.y-1,shot.enemy ? 3 : shot.bomb ? 3 : 2,
                     shot.enemy ? 5 : shot.bomb ? 4 : 2,shot.enemy ? .pink : shot.bomb ? orange : .white)
             }
+            if game.phase == .flying || (game.phase == .servicing && (game.pitStage == 0 || game.pitStage == 4)) {
+                exhaust(c,x:rx(game.p.x),y:game.p.y)
+            }
             if game.phase != .lost {
                 var aircraft = c
                 if game.phase == .flying && game.immunity > 0 && Int(game.immunity*10)%2 == 0 { aircraft.opacity = 0.55 }
                 plane(aircraft,x:rx(game.p.x),y:game.p.y,angle:game.heading,tint:green)
+            }
+            if game.phase == .servicing && game.service >= 1.5 {
+                crew(c,home:home)
             }
             // Mini-map of the entire fictional level.
             let mapY = 154.0
@@ -133,6 +139,53 @@ struct FlightCanvas: View {
             for tank in game.tanks { box(7+tank*mapScale,mapY-2,3,6,.pink) }
             if let raid = game.raid { box(7+raid.x*mapScale,mapY-2,3,6,.red) }
             box(7+game.p.x*mapScale,mapY-1,2,6,.white)
+        }
+    }
+
+    private func exhaust(_ context: GraphicsContext, x: Double, y: Double) {
+        let flying = game.phase == .flying
+        let time = game.elapsed * (flying ? 2.0 : 1.0)
+        for i in 0..<3 {
+            let age = (time + Double(i)/3).truncatingRemainder(dividingBy:1)
+            let size = 1 + age*3
+            let d = 7 - age * (flying ? 31.0 : 16.0)
+            let px = x + d*cos(game.heading) - size/2
+            let py = y + d*sin(game.heading) - 4 - age*7
+            let frame = CGRect(x:floor(px),y:floor(py),width:ceil(size),height:ceil(size))
+            context.fill(Path(frame),with:.color(.white.opacity(0.55*(1-age))))
+        }
+    }
+
+    private func crew(_ context: GraphicsContext, home: Double) {
+        let walk = min(1,(game.service-1.5)*1.6)
+        let beat = Double(Int(game.service*7)%2)
+        let ink = Color(red:0.09,green:0.15,blue:0.22)
+        let gold = Color(red:1,green:0.79,blue:0.33)
+        func box(_ x:Double,_ y:Double,_ w:Double,_ h:Double,_ color:Color) {
+            let frame = CGRect(x:floor(x),y:floor(y),width:w,height:h)
+            context.fill(Path(frame),with:.color(color))
+        }
+        for side in [-1.0,1.0] {
+            let x = home+side*(34-19*walk)
+            let shirt: Color = side < 0 ? gold : .cyan
+            let arm = beat + (side > 0 ? 1.0 : 0.0)
+            let hand = x-side*6
+            box(x-3,131,6,7,ink); box(x-2,132,4,5,shirt)
+            box(x-2,128,4,4,Color(red:1,green:0.81,blue:0.61))
+            box(x-3,126,6,3,shirt); box(x-4,128,8,1,ink)
+            box(x-3-beat,137,2,4,ink); box(x+1+beat,137,2,4,ink)
+            box(x-side*5-1,134-arm,5,2,shirt)
+            switch game.pitStage {
+            case 1:
+                box(hand-3,135-arm,6,5,.brown); box(hand-2,136-arm,4,1,gold)
+            case 2:
+                box(x+side*6-3,134,6,7,.red); box(x+side*6-2,132,4,2,ink)
+                box(hand-1,134,2,7,ink); box(x-6,140,13,1,ink)
+            case 3:
+                box(hand,129+beat*3,2,6,.white); box(hand-1,128+beat*3,4,2,.white)
+                if beat > 0 { box(hand-side*3,126,2,2,gold) }
+            default: break
+            }
         }
     }
 

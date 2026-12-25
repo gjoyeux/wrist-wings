@@ -72,8 +72,8 @@ struct FlightGameChecks {
         precondition(g.ammo == 49 && g.bombs == 7)
         g.p = V2(x: 100,y: 130); g.heading = 0
         precondition(g.land() && g.phase == .servicing)
-        for _ in 0..<60 { g.step(0.05,crownDegrees:0) }
-        precondition(g.phase == .ready && g.bombs == 8 && g.ammo == 50)
+        for _ in 0..<280 { g.step(0.05,crownDegrees:0) }
+        precondition(g.phase == .servicing && g.bombs == 8 && g.ammo == 50)
         g = FlightGame(); g.launch()
         for level in Level.all.indices {
             precondition(g.level == level)
@@ -116,7 +116,7 @@ struct FlightGameChecks {
         precondition(g.health==2);g.damage();precondition(g.health==2)
         g.immunity=0;g.damage();precondition(g.health==1)
         g.p=V2(x:100,y:130);g.heading=0;precondition(g.land() && g.phase == .servicing)
-        for _ in 0..<60 { g.step(0.05,crownDegrees:0) }
+        for _ in 0..<280 { g.step(0.05,crownDegrees:0) }
         precondition(g.health==3)
         g.launch();for _ in 0..<3 { g.immunity=0;g.damage() }
         precondition(g.phase == .ready && g.lives==2 && g.health==3)
@@ -126,7 +126,7 @@ struct FlightGameChecks {
         g.step(0.01,crownDegrees:0);precondition(g.raid == nil && g.score==75 && g.baseHP==3)
         g.raid=V2(x:100.1,y:24);g.step(0.01,crownDegrees:0);precondition(g.baseHP==2)
         g.p=V2(x:100,y:130);g.heading=0;precondition(g.land() && g.phase == .servicing)
-        for _ in 0..<60 { g.step(0.05,crownDegrees:0) }
+        for _ in 0..<280 { g.step(0.05,crownDegrees:0) }
         precondition(g.baseHP==2)
         g.launch();g.p=V2(x:150,y:60)
         for _ in 0..<2 { g.raid=V2(x:100.1,y:24);g.step(0.01,crownDegrees:0) }
@@ -149,9 +149,24 @@ struct FlightGameChecks {
         g = FlightGame(); g.launch(); g.p = V2(x:201,y:30); g.heading = 1
         precondition(!g.land()); g.p.x = 200; g.shoot(); g.dropBomb()
         precondition(g.land()); g.launch()
-        for _ in 0..<59 { g.step(0.05,crownDegrees:0) }
-        precondition(g.phase == .servicing && g.ammo == 49 && g.elapsed == 0)
-        g.step(0.05,crownDegrees:0); precondition(g.phase == .ready && g.ammo == 50)
+        precondition(g.phase == .flying && g.ammo == 49 && g.bombs == 7)
+        g.ammo = 10; g.bombs = 0; g.fuel = 20; g.health = 1
+        precondition(g.land())
+        for _ in 0..<20 { g.step(0.05,crownDegrees:0) }
+        precondition(g.p.x > 100 && g.p.x < 200 && g.p.y > 30 && g.p.y < 132)
+        for _ in 0..<50 { g.step(0.05,crownDegrees:0) }
+        precondition(g.ammo == 30 && g.bombs == 4 && g.fuel == 20)
+        for _ in 0..<70 { g.step(0.05,crownDegrees:0) }
+        precondition(abs(g.fuel-60) < 1e-6 && g.health == 1)
+        var early = g
+        early.launch()
+        precondition(early.phase == .flying && abs(early.fuel-60) < 1e-6 && early.health == 1)
+        for _ in 0..<100 { g.step(0.05,crownDegrees:0) }
+        precondition(g.health == 2 && g.fuel == 100 && g.ammo == 50)
+        g.baseHP = 1; g.raid = V2(x:101,y:24)
+        g.step(0.05,crownDegrees:0)
+        precondition(g.phase == .lost && g.lossReason == "base")
+        g = FlightGame()
         g.launch(); g.p = V2(x:355,y:42); g.tankTimer = 0; g.raidTimer = 0
         let parked = g.rivals[0].p
         g.step(0.05,crownDegrees:0)
