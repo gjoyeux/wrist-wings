@@ -4,6 +4,13 @@ export const clamp=(x,lo,hi)=>Math.min(Math.max(x,lo),hi);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const uprightFlip=heading=>Math.cos(heading)<0?-1:1;
+// Fictional, bounded arcade weather; only affects player translation, not projectiles.
+export function weatherAt(level,elapsed){
+ const cycle=((elapsed%24)+24)%24;
+ if(cycle<4||cycle>=18)return {name:'CLEAR',dx:0,dy:0};
+ const wave=Math.sin(elapsed*1.6),lift=Math.cos(elapsed*1.1);
+ return [{name:'RAIN',dx:5*wave,dy:1.2*lift},{name:'SNOW',dx:3*wave,dy:2.4*lift},{name:'DUST',dx:7*wave,dy:1.7*lift}][level];
+}
 export const LEVELS=[
  {name:'Green Valley',theme:'valley',terrain:[[0,142],[165,142],[240,132],[320,142],[410,142],[500,133],[580,142],[740,142],[830,132],[930,142],[1120,142]],targets:[[460,1,0],[715,1,0],[925,2,0]],rivals:2},
  {name:'Alpine Pass',theme:'alpine',terrain:[[0,142],[170,142],[245,119],[320,71],[390,112],[445,142],[515,142],[590,113],[650,60],[710,103],[780,142],[930,142],[1010,95],[1120,120]],targets:[[480,1,0],[790,1,1],[920,2,0],[1060,1,1]],rivals:2},
@@ -13,6 +20,7 @@ export function terrainAt(level,x){const a=LEVELS[level].terrain;for(let i=1;i<a
 export class FlightGame{
  constructor(){this.level=0;this.lives=3;this.score=0;this.phase='ready';this.loadLevel()}
  loadLevel(){this.elapsed=0;this.sparks=[];this.baseHP=3;this.raid=null;this.raidTimer=[12,10,8][this.level];this.lossReason=null;this.hangars=LEVELS[this.level].targets.map(([x,hp,kind],i)=>({x,hp,kind,cooldown:1.5+i*.48}));this.rivals=Array.from({length:LEVELS[this.level].rivals},(_,i)=>({p:{x:470+i*220,y:32},phase:i*2.4,hp:1}));this.resetPlane()}
+ get weather(){return weatherAt(this.level,this.elapsed)}
  get raidWarning(){return this.raid!==null}
  get levelName(){return LEVELS[this.level].name}
  get remaining(){return this.hangars.filter(h=>h.hp>0).length}
@@ -30,7 +38,7 @@ export class FlightGame{
  step(delta,crownDegrees){if(this.phase!=='flying'||!Number.isFinite(delta)||!Number.isFinite(crownDegrees))return;
   const dt=clamp(delta,0,.05);this.elapsed+=dt;this.cooldown-=dt;this.bombCooldown-=dt;this.immunity-=dt;
   const target=-crownDegrees*Math.PI/180;this.heading=wrap(this.heading+clamp(wrap(target-this.heading),-3.4*dt,3.4*dt));
-  const speed=61+Math.sin(this.heading)*8;this.p.x=clamp(this.p.x+Math.cos(this.heading)*speed*dt,8,WORLD-8);this.p.y=Math.max(10,this.p.y+Math.sin(this.heading)*speed*dt);this.fuel=Math.max(0,this.fuel-dt*1.35);
+  const speed=61+Math.sin(this.heading)*8,w=this.weather;this.p.x=clamp(this.p.x+(Math.cos(this.heading)*speed+w.dx)*dt,8,WORLD-8);this.p.y=Math.max(10,this.p.y+(Math.sin(this.heading)*speed+w.dy)*dt);this.fuel=Math.max(0,this.fuel-dt*1.35);
   if(this.p.y>=this.ground(this.p.x)-5){if(this.land())return;this.damage();if(this.phase!=='flying')return;this.p.y=this.ground(this.p.x)-15;this.heading=Math.cos(this.heading)>=0?-.45:Math.PI+.45}if(this.fuel<=0){this.crash();return}
   this.rivals.forEach((r,i)=>{if(r.hp<=0)return;const t=this.elapsed*.52+r.phase;const x=470+i*220+105*Math.sin(t);r.p={x,y:Math.min(this.ground(x)-20,37+14*Math.cos(t*1.3))}});
   if(this.rivals.some(r=>r.hp>0&&distance(this.p,r.p)<11)){this.damage();if(this.phase!=='flying')return}

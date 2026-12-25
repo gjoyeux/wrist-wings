@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FlightGame,LEVELS,terrainAt,uprightFlip} from '../docs/game.mjs';
+import {FlightGame,LEVELS,terrainAt,uprightFlip,weatherAt} from '../docs/game.mjs';
 test('launch, steer, fuel and reload',()=>{
  const g=new FlightGame();
  assert.equal(g.phase,'ready');g.shoot();g.dropBomb();assert.equal(g.ammo,50);assert.equal(g.bombs,8);
@@ -59,4 +59,17 @@ test('raid warning, intercept bonus, persistent base damage and base loss',()=>{
  g.launch();g.p={x:150,y:60};
  for(let i=0;i<2;i++){g.raid={p:{x:100.1,y:24}};g.step(.01,0)}
  assert.equal(g.baseHP,0);assert.equal(g.phase,'lost');assert.equal(g.lossReason,'base');assert.equal(g.lives,3);
+});
+
+test('weather cycle, bounded drift and paused flight',()=>{
+ for(let level=0;level<3;level++){
+   assert.equal(weatherAt(level,0).name,'CLEAR');assert.equal(weatherAt(level,4).name,['RAIN','SNOW','DUST'][level]);
+   assert.equal(weatherAt(level,18).name,'CLEAR');assert.equal(weatherAt(level,28).name,['RAIN','SNOW','DUST'][level]);
+   for(let t=0;t<48;t+=.1){const w=weatherAt(level,t);assert.ok(Math.abs(w.dx)<=7&&Math.abs(w.dy)<=2.4)}
+ }
+ const g=new FlightGame();g.launch();g.p={x:200,y:50};g.heading=0;g.elapsed=5;
+ g.step(.01,0);const w=weatherAt(0,5.01);
+ assert.ok(Math.abs(g.p.x-(200+(61+w.dx)*.01))<1e-8);
+ assert.ok(Math.abs(g.p.y-(50+w.dy*.01))<1e-8);
+ g.phase='ready';const elapsed=g.elapsed;g.step(.05,0);assert.equal(g.elapsed,elapsed);
 });

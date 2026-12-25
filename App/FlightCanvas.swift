@@ -51,6 +51,26 @@ struct FlightCanvas: View {
                 box(x,y,2,2,edge)
                 if Int(x+camera)%11<2 { box(x,y+5,2,3,.black.opacity(0.2)) }
             }
+            // Weather is a background effect; keep gameplay sprites on top.
+            let weather = game.weather
+            if weather.name != "CLEAR" {
+                box(0,0,width,115,weather.name == "DUST" ? .orange.opacity(0.18) : .blue.opacity(0.10))
+                let drift = weather.name == "DUST" ? 32.0 : weather.name == "RAIN" ? 12.0 : 5.0
+                let fall = weather.name == "RAIN" ? 63.0 : weather.name == "SNOW" ? 13.0 : 5.0
+                for i in 0..<32 {
+                    let x = (Double(i)*43.7+game.elapsed*drift).truncatingRemainder(dividingBy:max(width,1))
+                    let y = (Double(i)*19.1+game.elapsed*fall).truncatingRemainder(dividingBy:128)
+                    if weather.name == "RAIN" {
+                        var rain = Path()
+                        rain.move(to:CGPoint(x:x,y:y));rain.addLine(to:CGPoint(x:x-4,y:y+7))
+                        c.stroke(rain,with:.color(.white.opacity(0.65)),lineWidth:1)
+                    } else if weather.name == "SNOW" {
+                        box(x,y,i%3 == 0 ? 2 : 1,2,.white.opacity(0.75))
+                    } else {
+                        box(x,y,Double(3+i%5),1,.yellow.opacity(0.65))
+                    }
+                }
+            }
             let home = rx(FlightGame.runway)
             box(home-43,139,86,3,.white.opacity(0.45))
             for i in -3...3 { box(home+Double(i)*11-3,140,6,1,.white) }

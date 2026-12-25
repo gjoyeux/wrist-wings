@@ -50,6 +50,22 @@ struct Level {
         return terrain.last?.1 ?? 142
     }
 }
+struct ArcadeWeather {
+    let name: String
+    let dx: Double
+    let dy: Double
+
+    static func at(level: Int, elapsed: Double) -> ArcadeWeather {
+        let cycle = (elapsed.truncatingRemainder(dividingBy:24)+24).truncatingRemainder(dividingBy:24)
+        if cycle < 4 || cycle >= 18 { return ArcadeWeather(name:"CLEAR",dx:0,dy:0) }
+        let wave = sin(elapsed*1.6), lift = cos(elapsed*1.1)
+        return [
+            ArcadeWeather(name:"RAIN",dx:5*wave,dy:1.2*lift),
+            ArcadeWeather(name:"SNOW",dx:3*wave,dy:2.4*lift),
+            ArcadeWeather(name:"DUST",dx:7*wave,dy:1.7*lift)
+        ][level]
+    }
+}
 struct FlightGame {
     enum Phase: Equatable { case ready, flying, cleared, won, lost }
     static let worldWidth = 1120.0
@@ -79,6 +95,7 @@ struct FlightGame {
     var sparks: [Spark] = []
     private var nextID = 100
     init() { loadLevel() }
+    var weather: ArcadeWeather { ArcadeWeather.at(level: level, elapsed: elapsed) }
     var levelName: String { Level.all[level].name }
     var remaining: Int { hangars.filter { $0.hp > 0 }.count }
     func ground(_ x: Double) -> Double { Level.all[level].ground(x) }
@@ -159,7 +176,8 @@ struct FlightGame {
         let error = Self.wrap(target-heading)
         heading = Self.wrap(heading + min(max(error, -3.4*dt), 3.4*dt))
         let speed = 61.0 + sin(heading)*8
-        p = p+V2(x: cos(heading), y: sin(heading))*speed*dt
+        let w = weather
+        p = p+V2(x: cos(heading)*speed+w.dx, y: sin(heading)*speed+w.dy)*dt
         p.x = min(max(p.x, 8), Self.worldWidth-8); p.y = max(10,p.y)
         fuel = max(0, fuel-dt*1.35)
         if p.y >= ground(p.x)-5 {

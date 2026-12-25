@@ -43,6 +43,9 @@ struct FlightView: View {
                                         .frame(width: geo.size.width * CGFloat(game.fuel / 100))
                                 }
                             }.frame(width: 42, height: 5)
+                            Text(game.weather.name)
+                                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                                .foregroundStyle(game.weather.name == "CLEAR" ? .white : amber)
                             if game.raid != nil {
                                 Text("RAID!").foregroundStyle(.pink)
                                     .font(.system(size: 9, weight: .heavy, design: .monospaced))

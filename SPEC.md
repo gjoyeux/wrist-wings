@@ -1,6 +1,6 @@
 # Wrist Wings — cross-platform game specification
 
-**Version:** 0.3.0 · **Status:** implemented prototype; watchOS device validation pending.
+**Version:** 0.4.0 · **Status:** implemented prototype; watchOS device validation pending.
 
 ## Goals and non-goals
 
@@ -22,6 +22,7 @@ A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's 
 - Aircraft health: three HP per aircraft; a terrain, enemy or arcade projectile impact consumes one HP, followed by 1.1 seconds of invulnerability and a blinking sprite. At zero HP, lose one life; a surviving life starts at the runway with full supplies and HP. Landing repairs aircraft HP. Fuel exhaustion still costs one life.
 - Airfield defence: three airfield HP per mission, persists through landing and aircraft loss; starts full on mission advance. A marked red raider appears after 12/10/8 active-flight seconds by level and moves left along a fixed high-altitude arcade lane. Intercepting it with an existing shot gives 75 points, then another raid is scheduled after 13/11/9 active-flight seconds. An uninterrupted raid costs one airfield HP upon reaching the runway marker; zero HP ends the game immediately regardless of spare aircraft. Raiders and timers pause outside active flight. HUD, minimap and optional watch haptic signal a raid; the red raider is distinct from ordinary orange patrols. This is a fictional scripted arcade hazard, not a physical or tactical simulation.
 - Biplane art: original two separate fabric wings, upright tail, cockpit, propeller, V-shaped undercarriage with one main wheel visible in profile and rear tail skid (no second wheel).
+- Arcade weather: a deterministic 24-second cycle measured in active-flight elapsed time; clear at [0,4) and [18,24), precipitation or dust at [4,18). In Green Valley, rain adds horizontal drift of 5 sin(1.6t), vertical drift 1.2 cos(1.1t); Alpine Pass snow uses 3 and 2.4; Desert Canyon dust uses 7 and 1.7. Drift is additive world units per second to player translation only, not a physical weather model. No extra fuel consumption, aircraft damage or projectile changes. HUD names CLEAR/RAIN/SNOW/DUST; background particles animated from elapsed time, not random, drawn behind the gameplay objects and do not obscure HUD. Clear breaks and weather clocks pause with the simulation and reset on mission advance.
 - Game remains playable without audio. Feedback: colored sprites, sparks, HUD, watch haptics.
 - No personal data collection; record stored locally (AppStorage or localStorage). Web storage failures must not stop play.
 
@@ -52,11 +53,13 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 | Invalid delta and suspension | Pending CI | Passed locally | Pending |
 | Campaign, terrain, turret and sprite loop | Pending CI | Passed locally | Pending |
 | Aircraft health, landing repairs, airfield raids | Pending CI | Passed locally | Pending |
-| UI / inputs / layout | Pending CI | DOM-stub smoke test passed locally; live v0.3 pending | Pending |
+| Weather cycle, bounded drift, paused weather | Pending CI | Passed locally | Pending |
+| UI / inputs / layout | Pending CI | DOM-stub smoke test passed locally; live v0.4 pending | Pending |
 
 ### Current verification (2026-12-25)
 
-- v0.3: eight JavaScript tests and structure check passed locally; Swift harness and unsigned simulator build will run in CI.
+- v0.4: nine JavaScript tests and structure check passed locally; Swift harness and unsigned simulator build pending CI.
+- v0.3: eight JavaScript tests and structure check passed locally and in CI; superseded by v0.4 before native validation.
 
 Previous v0.2 baseline:
 

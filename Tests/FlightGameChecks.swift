@@ -67,6 +67,21 @@ struct FlightGameChecks {
         g.launch();g.p=V2(x:150,y:60)
         for _ in 0..<2 { g.raid=V2(x:100.1,y:24);g.step(0.01,crownDegrees:0) }
         precondition(g.baseHP==0 && g.phase == .lost && g.lossReason=="base" && g.lives==3)
+        for level in Level.all.indices {
+            precondition(ArcadeWeather.at(level:level,elapsed:0).name=="CLEAR")
+            precondition(ArcadeWeather.at(level:level,elapsed:4).name==["RAIN","SNOW","DUST"][level])
+            precondition(ArcadeWeather.at(level:level,elapsed:18).name=="CLEAR")
+            precondition(ArcadeWeather.at(level:level,elapsed:28).name==["RAIN","SNOW","DUST"][level])
+            for t in stride(from:0.0,to:48.0,by:0.1) {
+                let w=ArcadeWeather.at(level:level,elapsed:t)
+                precondition(abs(w.dx)<=7 && abs(w.dy)<=2.4)
+            }
+        }
+        g=FlightGame();g.launch();g.p=V2(x:200,y:50);g.heading=0;g.elapsed=5
+        g.step(0.01,crownDegrees:0)
+        let w=ArcadeWeather.at(level:0,elapsed:5.01)
+        precondition(abs(g.p.x-(200+(61+w.dx)*0.01))<1e-8 && abs(g.p.y-(50+w.dy*0.01))<1e-8)
+        g.phase = .ready;let time=g.elapsed;g.step(0.05,crownDegrees:0);precondition(g.elapsed==time)
         print("FlightGame: campaign, terrain, upright sprite and arcade hazard checks passed")
     }
 }

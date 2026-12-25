@@ -6,6 +6,8 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
+**v0.4 — Dynamic weather:** Rain, snow and dust storms arrive in waves in the three locations, with gentle gusts that affect the plane and readable weather indicators.
+
 **v0.3 — Defend your airfield:** Three aircraft HP, a short damage grace period, repairs on landing, three airfield HP and recurring red arcade raiders. Intercept them for bonus points; losing the home airfield ends the game. The redesigned profile has one visible main wheel and a tail skid.
 
 **Three missions:** Green Valley, Alpine Pass and Desert Canyon. A redesigned two-wing sprite stays visually upright when flying left after a loop, and collidable terrain and fixed-pattern fictional AA turrets add variety. Clear each level to advance, keeping your lives and score.
@@ -69,7 +71,7 @@ xcrun swiftc App/FlightGame.swift Tests/FlightGameChecks.swift -o /tmp/wrist-win
 xcodebuild -project WristWings.xcodeproj -scheme WristWings -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
-The v0.2 native simulator build and Swift core checks passed in CI; v0.3 is being checked. Crown feel, haptics and UI on a physical Series 10 still need validation. The web edition can exercise the same core gameplay now.
+The v0.2 native simulator build and Swift core checks passed in CI; v0.4 is being checked. Crown feel, haptics and UI on a physical Series 10 still need validation. The web edition can exercise the same core gameplay now.
 
 ## Roadmap
 
@@ -79,7 +81,8 @@ The v0.2 native simulator build and Swift core checks passed in CI; v0.3 is bein
 - [x] Three levels, terrain collisions, arcade AA turrets and automatic upright sprite.
 - [x] Aircraft health, base defence, repair on landing and revised biplane silhouette.
 - [x] Native simulator compilation for v0.2.
-- [ ] Native v0.3 compilation and real-device validation.
+- [x] Dynamic weather, bounded arcade gusts and weather HUD.
+- [ ] Native v0.4 compilation and real-device validation.
 - [ ] Tune turn sensitivity and balancing after playtesting.
 - [ ] More levels, optional pixel themes and calibrated difficulty.
 - [ ] Escort and survival missions, arcade pickups, precision landing bonuses.

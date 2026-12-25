@@ -1,4 +1,4 @@
-import {FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=030';
+import {FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=040';
 let game=new FlightGame(), crown=0, last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);
@@ -64,6 +64,19 @@ function render(){
   }
   ctx.beginPath();ctx.moveTo(0,H);for(let x=0;x<=W;x+=2)ctx.lineTo(x,game.ground(x+camera));ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=pal.ground;ctx.fill();
   for(let x=0;x<=W;x+=2){const y=game.ground(x+camera);rect(x,y,2,2,pal.edge);if((Math.floor(x+camera)%11)<2)rect(x,y+5,2,3,pal.dark)}
+  // Ambient weather sits behind gameplay sprites and leaves HUD/terrain readable.
+  const w=game.weather, t=game.elapsed;
+  if(w.name!=='CLEAR'){
+    ctx.save();ctx.globalAlpha=w.name==='DUST'?.18:.10;ctx.fillStyle=w.name==='DUST'?'#dca95e':'#334f70';ctx.fillRect(0,0,W,115);ctx.restore();
+    for(let i=0;i<32;i++){
+      const drift=w.name==='DUST'?32:w.name==='RAIN'?12:5;
+      const fall=w.name==='RAIN'?63:w.name==='SNOW'?13:5;
+      const x=((i*43.7+t*drift+W*20)%W+W)%W, y=(i*19.1+t*fall)%128;
+      if(w.name==='RAIN')poly([[x,y],[x+1,y],[x-3,y+7],[x-4,y+7]],'#d0e6f4a8');
+      else if(w.name==='SNOW')rect(x,y,i%3===0?2:1,2,'#ffffffc0');
+      else rect(x,y,3+i%5,1,'#f9d49aaf');
+    }
+  }
   const home=rx(RUNWAY);rect(home-43,139,86,3,'#ffffff73');for(let i=-3;i<=3;i++)rect(home+i*11-3,140,6,1,'#fff');
   rect(home-31,125,18,14,'#87f7b888');rect(home-28,129,12,10,sky);rect(home-32,123,20,3,game.baseHP===0?'#687078':game.baseHP===1?'#ff6464':green);
   for(let i=0;i<3;i++)rect(home-31+i*6,119,5,2,i<game.baseHP?green:'#593333');
@@ -78,7 +91,7 @@ function render(){
   if(game.phase!=='lost'){ctx.save();if(game.phase==='flying'&&game.immunity>0&&Math.floor(game.immunity*10)%2===0)ctx.globalAlpha=.55;plane(rx(game.p.x),game.p.y,game.heading,green);ctx.restore()}
   const mapScale=(W-14)/WORLD;rect(7,154,W-14,4,'#060c17');rect(7+RUNWAY*mapScale,154,2,4,green);for(const h of game.hangars.filter(h=>h.hp>0))rect(7+h.x*mapScale,154,2,4,orange);if(game.raid)rect(7+game.raid.p.x*mapScale,152,3,6,'#f32856');rect(7+game.p.x*mapScale,153,2,6,'#fff');
   $('level').textContent=(game.level+1)+'/'+LEVELS.length+' '+game.levelName;$('lives').textContent=game.lives;$('score').textContent=String(game.score).padStart(4,'0');$('remaining').textContent=game.remaining;$('best').textContent=best;$('fuel').value=game.fuel;$('ammo').textContent=game.ammo;$('bombs').textContent=game.bombs;
-  $('airHP').value=game.health;$('baseHP').value=game.baseHP;$('airHealthText').textContent=game.health+'/3';$('baseHealthText').textContent=game.baseHP+'/3';
+  $('weatherText').textContent=game.weather.name;$('airHP').value=game.health;$('baseHP').value=game.baseHP;$('airHealthText').textContent=game.health+'/3';$('baseHealthText').textContent=game.baseHP+'/3';
   $('raidAlert').hidden=!game.raidWarning||game.phase!=='flying';
   $('heading').textContent=String(Math.round(((-game.heading*180/Math.PI)%360+360)%360)).padStart(3,'0')+'°';
   const flying=game.phase==='flying';$('panel').hidden=flying;$('left').disabled=$('right').disabled=!flying;$('fire').disabled=!flying||game.ammo===0;$('bomb').disabled=!flying||game.bombs===0;$('land').disabled=!game.canLand;

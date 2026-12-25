@@ -6,3 +6,5 @@ main{width:min(720px,100%);margin:auto;padding:36px 20px max(24px,env(safe-area-
 .level{font:700 12px/1.3 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em;color:#a6e2d4;padding:2px 3px 4px}
 
 .health-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 3px 8px;font:700 11px/1.2 ui-monospace,monospace;color:var(--muted)}.health-row span{display:flex;align-items:center;gap:5px;flex:1}.health-row span:last-child{justify-content:flex-end}.health-row meter{width:55px;max-width:45%;height:10px}.health-row b{color:var(--green)}.raid-alert{position:absolute;z-index:1;top:5px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#8b233b;color:#fff4e8;padding:3px 7px;border-radius:4px;font:700 clamp(9px,2.4vw,12px)/1.2 ui-monospace,monospace;pointer-events:none}.raid-alert[hidden]{display:none}
+
+.weather{white-space:nowrap}.weather strong{color:#d5e7ff}.instruments{font-size:clamp(9px,2.4vw,11px)}

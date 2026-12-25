@@ -16,7 +16,7 @@ test('web entry point renders the real campaign and accepts button input',async(
  globalThis.localStorage={getItem(){return '0'},setItem(){}};
  globalThis.requestAnimationFrame=()=>{};
  await import('../docs/play.mjs');
- assert.equal(get('level').textContent,'1/3 Green Valley');assert.equal(get('remaining').textContent,3);assert.equal(get('panel').hidden,false);assert.equal(get('airHP').value,3);assert.equal(get('baseHP').value,3);assert.equal(get('raidAlert').hidden,true);
+ assert.equal(get('level').textContent,'1/3 Green Valley');assert.equal(get('remaining').textContent,3);assert.equal(get('panel').hidden,false);assert.equal(get('airHP').value,3);assert.equal(get('baseHP').value,3);assert.equal(get('raidAlert').hidden,true);assert.equal(get('weatherText').textContent,'CLEAR');
  get('launch').listeners.click();
  assert.equal(get('panel').hidden,true);assert.equal(get('fire').disabled,false);
  get('fire').listeners.click();get('bomb').listeners.click();
