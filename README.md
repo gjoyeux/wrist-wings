@@ -6,6 +6,10 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
+**v0.8 — Rescue run**
+
+Catch the striped parachute for two guided bonus bombs. BOMB spends these first and pulls them toward a nearby orange objective. Fly low over the waving pilot for 100 points. Earn Pilot, Ace and Legend at 100, 300 and 600 points in one life. Watch the windsock, the crew salute after a full stop and the flashing fuel warning below 15%. An empty tank triggers a smoking dive and crash.
+
 **v0.7 — Live pit stops:** LAND starts a two-second approach. Pixel mechanics reload rounds and bombs (3 s), refuel (4 s), then repair the plane (5 s). Press GO at any moment, even on approach. Keep the supplies already loaded. The airfield stays vulnerable, even after the crew finishes. Watch the engine exhaust return when service ends.
 
 **v0.6 — Air encounters:** The plane turns back at either edge. A falling bomb can score a direct hit on an airborne patrol or red raider. Watch for bright horizontal shots from enemy aircraft. Explosions scatter pixel embers and leave brief smoke clouds.

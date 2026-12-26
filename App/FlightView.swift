@@ -35,7 +35,8 @@ struct FlightView: View {
                 .overlay(alignment: .top) {
                     if game.phase == .flying || game.phase == .servicing {
                         HStack(spacing: 5) {
-                            Text("FUEL")
+                            Text(game.fuel < 15 ? "LOW!" : "FUEL")
+                                .foregroundStyle(game.fuel < 15 && sin(game.elapsed*8) > 0 ? Color.red : Color.white)
                                 .font(.system(size: 8, weight: .bold, design: .monospaced))
                             GeometryReader { geo in
                                 ZStack(alignment: .leading) {
@@ -44,7 +45,7 @@ struct FlightView: View {
                                         .frame(width: geo.size.width * CGFloat(game.fuel / 100))
                                 }
                             }.frame(width: 42, height: 5)
-                            Text(game.weather.name)
+                            Text(game.rank + " " + game.weather.name)
                                 .font(.system(size: 8, weight: .bold, design: .monospaced))
                                 .foregroundStyle(game.weather.name == "CLEAR" ? .white : amber)
                             if game.tankWarning || game.raid != nil {
@@ -59,7 +60,7 @@ struct FlightView: View {
                     }
                 }
                 .overlay {
-                    if game.phase != .servicing && game.phase != .flying { statusPanel }
+                    if game.phase != .servicing && game.phase != .flying && game.phase != .crashing { statusPanel }
                 }
                 .accessibilityLabel("Flight area, \(game.remaining) targets")
                 .focusable()
@@ -79,9 +80,9 @@ struct FlightView: View {
                     control("FIRE", value: "\(game.ammo)", tint: green) {
                         game.shoot(); crownFocus = true
                     }.disabled(game.ammo == 0)
-                    control("BOMB", value: "\(game.bombs)", tint: amber) {
+                    control("BOMB", value: game.guided > 0 ? "G"+String(game.guided) : "\(game.bombs)", tint: amber) {
                         game.dropBomb(); crownFocus = true
-                    }.disabled(game.bombs == 0)
+                    }.disabled(game.bombs+game.guided == 0)
                     control("TURN", value: "↶", tint: .cyan) {
                         turnAround()
                     }
@@ -103,6 +104,8 @@ struct FlightView: View {
                         WKInterfaceDevice.current().play(.start)
                     }.buttonStyle(.borderedProminent).tint(green).foregroundStyle(.black)
                     .frame(width:55)
+                } else if game.phase == .crashing {
+                    Text(game.fuel <= 0 ? "EMPTY" : "CRASH").foregroundStyle(.red)
                 } else {
                     Button {
                         if game.phase == .won || game.phase == .lost { game = FlightGame() }
@@ -131,7 +134,7 @@ struct FlightView: View {
             let dt = date.timeIntervalSince(lastTick)
             lastTick = date
             guard scenePhase == .active, !dimmed else { return }
-            guard game.phase == .flying || game.phase == .servicing else { return }
+            guard game.phase == .flying || game.phase == .servicing || game.phase == .crashing else { return }
             let oldPhase = game.phase
             let oldLives = game.lives
             let oldRemaining = game.remaining

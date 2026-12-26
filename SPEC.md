@@ -1,16 +1,26 @@
 # Wrist Wings — cross-platform game specification
 
-**Version:** 0.7.0 · **Status:** implemented prototype; watchOS device validation pending.
+**Version:** 0.8.0 · **Status:** implemented prototype; watchOS device validation pending.
 
 ## Goals and non-goals
 
 A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's take-off / flight / attack / return loop. Short sessions, native Digital Crown interaction on watchOS, equivalent gameplay with touch/keyboard on the web. No real-world flight or weapons simulation, network services, accounts, original Sopwith assets, or monetization.
 
+## Rescue run
+
+**v0.8 — Rescue run**
+
+Catch the striped parachute for two guided bonus bombs. BOMB spends these first and pulls them toward a nearby orange objective. Fly low over the waving pilot for 100 points. Earn Pilot, Ace and Legend at 100, 300 and 600 points in one life. Watch the windsock, the crew salute after a full stop and the flashing fuel warning below 15%. An empty tank triggers a smoking dive and crash.
+
+- One crate per mission at x=260, descending from y=18 at 7 units/s until 8 above ground. Collect within 17 units. Bonus bombs travel toward the nearest live objective within 72 horizontal units (up to 90 units/s), otherwise fall normally. They do not consume regular stock.
+- One rescue per mission at x=385, within 18 horizontally and 32 above ground. Rank begins at Cadet and persists across service and missions. A lost life clears rank progress and bonus stock. Neither pickup respawns on a retry within the mission.
+- CRASHING locks input and freezes hazards for 1.6 seconds. Dive for 0.7 seconds then show a burst before respawn or game over.
+
 ## Platform-neutral contract
 
 - Coordinate space: x 0–1120, y 0–160; origin top-left, y increases downwards; home airfield ground y=142 (other ground varies by level).
 - Initial state: READY, three lives, aircraft at green runway x=100, fuel 100, ammunition 50, bombs 8, aircraft HP 3, airfield HP 3, score 0.
-- States: READY → FLYING (launch); FLYING → SERVICING → FLYING (manual departure at any time), FLYING → READY (surviving crash); FLYING → LOST (third lost aircraft or destroyed airfield); FLYING → CLEARED (all objectives removed, more levels available) or WON (final level cleared). New game resets state but preserves local best score.
+- States: READY → FLYING (launch); FLYING → SERVICING → FLYING (manual departure at any time), FLYING → CRASHING → READY (surviving crash); CRASHING → LOST (third lost aircraft), FLYING → LOST (destroyed airfield); FLYING → CLEARED (all objectives removed, more levels available) or WON (final level cleared). New game resets state but preserves local best score.
 - Fixed nominal update 30 Hz on watch, frame-driven on web; time step capped at 0.05 s. No simulation while inactive/hidden. Simulation model independent of renderer.
 - Heading is in radians, positive clockwise. The engine target is in degrees, positive counterclockwise, continuous full-circle; turn speed capped at 4.2 rad/s.
 - Aircraft moves at 46 ± 5 abstract units/s depending on heading; keep the player center within x=18…1102 and y ≥ 16 so the sprite stays visible. Fuel depletes by 1.0 unit/s; an empty tank costs a life. Ground contact away from the runway damages the aircraft and pushes it clear of the terrain.

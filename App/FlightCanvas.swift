@@ -105,6 +105,56 @@ struct FlightCanvas: View {
                 plane(c,x:rx(r.p.x),y:r.p.y,angle:angle,tint:orange)
             }
             if let raid = game.raid { plane(c,x:rx(raid.x),y:raid.y,angle:raid.y > 24 ? .pi + 0.48 : .pi,tint:.pink);box(rx(raid.x)-2,raid.y-13,4,3,.red) }
+            let flutter = sin(game.elapsed*8)
+            let wind = game.weather.dx < 0 ? -1.0 : 1.0
+            box(home-43,121,2,21,.black)
+            for i in 0..<4 {
+                let d = Double(i)
+                let drop = abs(game.weather.dx) < 1 ? d*2 : d*flutter
+                box(home-43+wind*d*3,121+drop,3,4,i%2 == 0 ? .red : .white)
+            }
+            if game.crate {
+                let x = rx(260), y = game.crateY
+                box(x-6,y-15,12,4,.white)
+                box(x-9,y-12,18,4,.white)
+                box(x-2,y-15,4,7,.red)
+                box(x-6,y-8,1,6,.black)
+                box(x+5,y-8,1,6,.black)
+                box(x-6,y-4,12,10,.black)
+                box(x-5,y-3,10,8,.yellow)
+                box(x-1,y-3,2,8,.red)
+            }
+            if game.pilot {
+                let x = rx(385), y = game.ground(385)
+                box(x-3,y-10,6,10,.black)
+                box(x-3,y-10,6,6,.cyan)
+                box(x-2,y-14,4,4,.orange)
+                box(x-3,y-16,6,3,.white)
+                box(x+3,y-11+flutter*2,4,2,.cyan)
+                box(x-1,y-25,2,5,.yellow)
+                box(x-1,y-19,2,2,.yellow)
+            }
+            if game.salute > 0 {
+                for side in [-1.0,1.0] {
+                    let x = home+side*22
+                    box(x-3,132,6,10,.black)
+                    box(x-2,132,4,6,.cyan)
+                    box(x-2,128,4,4,.orange)
+                    box(x+3,130+flutter*2,4,2,.cyan)
+                    box(x+4,126+flutter*2,6,3,.yellow)
+                }
+            }
+            if game.phase == .crashing {
+                let x = rx(game.p.x), y = game.p.y
+                if game.fall < 0.7 {
+                    for i in 1...5 {
+                        let d = Double(i)
+                        box(x+sin(d+game.fall*12)*3,y-d*5,d+2,d+2,.gray)
+                    }
+                } else {
+                    burst(c,x:x,y:y,t:game.fall-0.7)
+                }
+            }
             for s in game.sparks {
                 burst(c,x:rx(s.p.x),y:s.p.y,t:0.9-s.life)
             }
@@ -115,12 +165,12 @@ struct FlightCanvas: View {
                     continue
                 }
                 box(rx(shot.p.x)-1,shot.p.y-1,shot.enemy ? 3 : shot.bomb ? 3 : 2,
-                    shot.enemy ? 5 : shot.bomb ? 4 : 2,shot.enemy ? .pink : shot.bomb ? orange : .white)
+                    shot.enemy ? 5 : shot.bomb ? 4 : 2,shot.enemy ? .pink : shot.guided ? .cyan : shot.bomb ? orange : .white)
             }
             if game.phase == .flying || (game.phase == .servicing && (game.pitStage == 0 || game.pitStage == 4)) {
                 exhaust(c,x:rx(game.p.x),y:game.p.y)
             }
-            if game.phase != .lost {
+            if game.phase != .lost && (game.phase != .crashing || game.fall < 0.7) {
                 var aircraft = c
                 if game.phase == .flying && game.immunity > 0 && Int(game.immunity*10)%2 == 0 { aircraft.opacity = 0.55 }
                 plane(aircraft,x:rx(game.p.x),y:game.p.y,angle:game.heading,tint:green)

@@ -13,6 +13,7 @@ struct Shot: Identifiable {
     var life: Double
     let bomb: Bool
     var enemy = false
+    var guided = false
 }
 struct Hangar: Identifiable {
     let id: Int
@@ -68,7 +69,7 @@ struct ArcadeWeather {
     }
 }
 struct FlightGame {
-    enum Phase: Equatable { case ready, flying, servicing, cleared, won, lost }
+    enum Phase: Equatable { case ready, crashing, flying, servicing, cleared, won, lost }
     static let worldWidth = 1120.0
     static let groundY = 142.0
     static let runway = 100.0
@@ -92,6 +93,14 @@ struct FlightGame {
     var ammo = 50
     var bombs = 8
     var lives = 3
+    var guided = 0, rankStart = 0
+    var crate = true, pilot = true
+    var salute = 0.0, fall = 0.0, startY = 0.0
+    var rank: String {
+        let n = score-rankStart
+        return n >= 600 ? "LEGEND" : n >= 300 ? "ACE" : n >= 100 ? "PILOT" : "CADET"
+    }
+    var crateY: Double { min(ground(260)-8,18+7*elapsed) }
     var score = 0
     var elapsed = 0.0
     var immunity = 0.0
@@ -113,6 +122,7 @@ struct FlightGame {
     }
     static func wrap(_ angle: Double) -> Double { atan2(sin(angle), cos(angle)) }
     mutating private func loadLevel() {
+        crate = true; pilot = true; salute = 0
         elapsed = 0; airCooldown = 0; sparks.removeAll(); baseHP = 3; raid = nil; raidTimer = [16.0,14.0,12.0][level]; lossReason = nil
         let current = Level.all[level]
         hangars = current.targets.enumerated().map { i,t in
@@ -139,6 +149,7 @@ struct FlightGame {
     mutating func launch() {
         if phase == .servicing {
             let side = service < 2 ? arrival.side : 1
+            salute = service >= 14 ? 1.5 : 0
             phase = .flying
             p.y = min(126,p.y)
             heading = side > 0 ? -0.16 : .pi + 0.16
@@ -190,7 +201,17 @@ struct FlightGame {
     }
     mutating func crash() {
         guard phase == .flying else { return }
-        lives -= 1; addSpark(at: p)
+        lives -= 1
+        rankStart = score; guided = 0; salute = 0
+        phase = .crashing; fall = 0; startY = p.y; turnSide = 0
+    }
+    private mutating func fallStep(_ dt: Double) {
+        fall += dt
+        let t = min(1,fall/0.7)
+        p.y = startY+(ground(p.x)-5-startY)*t*t
+        heading += dt*5
+        guard fall >= 1.6 else { return }
+        sparks.removeAll()
         if lives <= 0 { phase = .lost; lossReason = "aircraft"; shots.removeAll() }
         else { resetPlane(); phase = .ready }
     }
@@ -215,10 +236,12 @@ struct FlightGame {
         nextID += 1; shots.append(Shot(id: nextID, p: p+d*10, v: d*225, life: 0.8, bomb: false))
     }
     mutating func dropBomb() {
-        guard phase == .flying, bombs > 0, bombCooldown <= 0 else { return }
-        bombs -= 1; bombCooldown = 0.30; nextID += 1
+        guard phase == .flying, bombs+guided > 0, bombCooldown <= 0 else { return }
+        let bonus = guided > 0
+        if bonus { guided -= 1 } else { bombs -= 1 }
+        bombCooldown = 0.30; nextID += 1
         shots.append(Shot(id: nextID, p: p+V2(x: 0, y: 5),
-                          v: V2(x: cos(heading)*36, y: max(10, sin(heading)*36)), life: 3, bomb: true))
+                          v: V2(x: cos(heading)*36, y: max(10, sin(heading)*36)), life: 3, bomb: true, guided: bonus))
     }
     private mutating func airFire(_ origin: V2, side: Double) {
         let gap = (p.x-origin.x)*side
@@ -229,6 +252,7 @@ struct FlightGame {
         airCooldown = 3.5
     }
     mutating func step(_ delta: Double, crownDegrees: Double) {
+        if phase == .crashing && delta.isFinite { fallStep(min(max(delta,0),0.05)); return }
         let parked = phase == .servicing
         guard parked || phase == .flying, delta.isFinite, crownDegrees.isFinite else { return }
         let dt = min(max(delta, 0), 0.05)
@@ -255,6 +279,9 @@ struct FlightGame {
                 let atEdge = cos(heading) > 0 ? p.x >= Self.worldWidth-24 : p.x <= 24
                 if dt > 0 && atEdge { _ = beginTurn() }
             }
+            salute = max(0,salute-dt)
+            if crate && distance(p,V2(x:260,y:crateY)) <= 17 { crate = false; guided += 2 }
+            if pilot && abs(p.x-385) <= 18 && ground(385)-p.y <= 32 { pilot = false; score += 100 }
             fuel = max(0, fuel-dt)
             if p.y >= ground(p.x)-5 {
                 if abs(p.x-Self.runway) < 52 && abs(sin(heading)) < 0.6 && land() { return }; damage()
@@ -318,6 +345,13 @@ struct FlightGame {
             }
         }
         for i in shots.indices {
+            if shots[i].guided {
+                var dx = Double.infinity
+                for h in hangars where h.hp > 0 && abs(h.x-shots[i].p.x) < abs(dx) {
+                    dx = h.x-shots[i].p.x
+                }
+                if abs(dx) <= 72 { shots[i].v.x = min(90,max(-90,dx*8)) }
+            }
             if shots[i].bomb { shots[i].v.y += dt*110 }
             shots[i].p = shots[i].p+shots[i].v*dt; shots[i].life -= dt
         }

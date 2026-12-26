@@ -107,7 +107,7 @@ struct FlightGameChecks {
         for a in stride(from:0,through:360,by:5){g.step(1.0/30,crownDegrees:Double(a))}
         precondition(abs(g.heading)<0.25 && FlightGame.uprightFlip(g.heading)==1)
         g=FlightGame()
-        for _ in 0..<3 { g.launch(); g.crash() }
+        for _ in 0..<3 { g.launch(); g.crash(); for _ in 0..<33 { g.step(0.05,crownDegrees:0) } }
         precondition(g.lives==0 && g.phase == .lost)
         g=FlightGame();g.launch();let p=g.p
         g.step(.nan,crownDegrees:0);g.step(0.1,crownDegrees:.nan)
@@ -119,6 +119,8 @@ struct FlightGameChecks {
         for _ in 0..<280 { g.step(0.05,crownDegrees:0) }
         precondition(g.health==3)
         g.launch();for _ in 0..<3 { g.immunity=0;g.damage() }
+        precondition(g.phase == .crashing)
+        for _ in 0..<33 { g.step(0.05,crownDegrees:0) }
         precondition(g.phase == .ready && g.lives==2 && g.health==3)
         g=FlightGame();g.launch();g.p=V2(x:150,y:60);g.raidTimer=0;g.step(0.01,crownDegrees:0)
         precondition(g.raid != nil)
@@ -206,6 +208,20 @@ struct FlightGameChecks {
             for _ in 0..<30 { g.step(1.0/30,crownDegrees:0) }
             precondition(g.sparks.isEmpty)
         }
+        g = FlightGame(); g.launch(); g.heading = 0
+        g.p = V2(x:260,y:20); g.step(0.01,crownDegrees:0)
+        precondition(g.guided == 2 && !g.crate)
+        g.p = V2(x:385,y:120); g.step(0.01,crownDegrees:0)
+        precondition(g.rank == "PILOT" && !g.pilot)
+        g.p = V2(x:402,y:40); g.bombs = 0; g.dropBomb(); g.step(0.01,crownDegrees:0)
+        precondition(g.guided == 1 && g.shots[0].v.x == 90)
+        for _ in 0..<30 { g.step(0.05,crownDegrees:0) }
+        precondition(g.hangars[0].hp == 0)
+        g.score = 600; precondition(g.rank == "LEGEND")
+        g.fuel = 0.01; g.step(0.05,crownDegrees:0); g.launch()
+        precondition(g.phase == .crashing)
+        for _ in 0..<33 { g.step(0.05,crownDegrees:0) }
+        precondition(g.phase == .ready && g.rank == "CADET" && g.lives == 2 && g.guided == 0)
         print("FlightGame: campaign, terrain, upright sprite and arcade hazard checks passed")
     }
 }

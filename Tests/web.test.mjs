@@ -36,7 +36,7 @@ test('upright sprite on either heading and after full looping',()=>{
  assert.equal(uprightFlip(g.heading),1);
 });
 test('three lives, invalid input and large delta',()=>{
- const g=new FlightGame();for(let i=0;i<3;i++){g.launch();g.crash()}assert.equal(g.lives,0);assert.equal(g.phase,'lost');
+ const g=new FlightGame();for(let i=0;i<3;i++){g.launch();g.crash();for(let j=0;j<33;j++)g.step(.05,0)}assert.equal(g.lives,0);assert.equal(g.phase,'lost');
  const h=new FlightGame();h.launch();const p={...h.p};h.step(NaN,0);h.step(.1,NaN);assert.deepEqual(h.p,p);h.step(100,0);assert.ok(h.elapsed<=.05);
 });
 
@@ -47,6 +47,7 @@ test('aircraft damage, grace, repair and exhausted health',()=>{
  g.immunity=0;g.damage();assert.equal(g.health,1);
  g.p={x:100,y:130};g.heading=0;assert.ok(g.land());assert.equal(g.phase,'servicing');for(let i=0;i<280;i++)g.step(.05,0);assert.equal(g.health,3);
  g.launch();for(let i=0;i<3;i++){g.immunity=0;g.damage()}
+ assert.equal(g.phase,'crashing');for(let i=0;i<33;i++)g.step(.05,0);
  assert.equal(g.phase,'ready');assert.equal(g.lives,2);assert.equal(g.health,3);
 });
 test('raid warning, intercept bonus, persistent base damage and base loss',()=>{
@@ -243,4 +244,22 @@ test('no shots from parked patrols, aircraft fire respects immunity',()=>{
  const g=new FlightGame();g.launch();g.p={x:347,y:60};g.immunity=0;
  g.step(.01,0);assert.equal(g.shots.length,0);
  g.p={x:360,y:60};g.immunity=1;g.step(.01,0);assert.equal(g.shots.length,0);
+});
+
+test('rescue, bonus guidance, promotions and empty-tank crash',()=>{
+ const g=new FlightGame();g.launch();g.heading=0;
+ g.p={x:260,y:20};g.step(.01,0);g.step(.01,0);
+ assert.equal(g.guided,2);assert.ok(!g.crate);
+ g.p={x:385,y:120};g.step(.01,0);g.step(.01,0);
+ assert.equal(g.score,100);assert.equal(g.rank,'PILOT');
+ g.p={x:402,y:40};g.ammo=g.bombs=0;g.dropBomb();g.step(.01,0);
+ assert.equal(g.guided,1);assert.equal(g.shots[0].v.x,90);
+ for(let i=0;i<30;i++)g.step(.05,0);
+ assert.equal(g.hangars[0].hp,0);
+ g.score=300;assert.equal(g.rank,'ACE');g.score=600;assert.equal(g.rank,'LEGEND');
+ g.fuel=.01;g.step(.05,0);g.launch();assert.equal(g.phase,'crashing');
+ const y=g.p.y;g.step(.05,0);assert.ok(g.p.y>y);
+ for(let i=0;i<33;i++)g.step(.05,0);
+ assert.equal(g.phase,'ready');assert.equal(g.rank,'CADET');assert.equal(g.lives,2);
+ assert.ok(!g.crate&&!g.pilot&&!g.guided);
 });
