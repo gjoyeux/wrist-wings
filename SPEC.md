@@ -86,6 +86,10 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 | Weather cycle, bounded drift, paused weather | Passed in CI | Passed in CI | Pending |
 | UI / inputs / layout | Unsigned watchOS simulator build passed; runtime pending | DOM-stub smoke test passed in CI; live v0.4.4 campaign completed | Pending |
 
+### Version 0.9.0 verification
+
+Version 0.9.0 (commit `764dd69`) passed 25 JavaScript tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/52008187849). The published browser build was verified to enter the second campaign round with 1,375 points, three lives and Legend rank. Watch simulator runtime, touch comfort, Crown feel, haptics and physical Series 10 validation remain pending.
+
 ### Version 0.8.0 verification
 
 Version 0.8.0 (commit `eed023d`) passed 25 JavaScript tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51906165634). The published browser build was checked in the 42 mm preview for the crate bonus and completed all three missions in the 46 mm preview with 1,375 points and three lives. Watch simulator runtime, Crown feel, haptics and physical Series 10 validation remain pending.
