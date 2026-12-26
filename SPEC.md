@@ -94,6 +94,16 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 | Weather cycle, bounded drift, paused weather | Passed in CI | Passed in CI | Pending |
 | UI / inputs / layout | Unsigned watchOS simulator build passed; runtime pending | DOM-stub smoke test passed in CI; live v0.4.4 campaign completed | Pending |
 
+### Version 0.11.0 verification
+
+Version 0.11.0 (commit `64d5637`) passed 27 web tests, the project structure check and Swift core checks in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/52016039757). The unsigned watchOS simulator build failed because Swift could not type-check `FlightView.body` in time.
+
+Commit `59727dd` extracts the instrument overlay and its typed label from `FlightView.body` without changing gameplay or layout. The [corrective run](https://github.com/gjoyeux/wrist-wings/actions/runs/52020906469) passed the web and structure checks. Both watchOS attempts were cancelled before any steps ran. Simulator runtime and physical Series 10 testing remain pending.
+
+### Version 0.10.0 verification
+
+Version 0.10.0 (commit `b20c090d`) passed 26 web tests, the project structure check, Swift core checks and unsigned watchOS simulator compilation in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/52014028123).
+
 ### Version 0.9.0 verification
 
 Version 0.9.0 (commit `764dd69`) passed 25 JavaScript tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/52008187849). The published browser build was verified to enter the second campaign round with 1,375 points, three lives and Legend rank. Watch simulator runtime, touch comfort, Crown feel, haptics and physical Series 10 validation remain pending.
