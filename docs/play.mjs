@@ -1,4 +1,4 @@
-import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=080';
+import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=090';
 let game=new FlightGame(), pitch=new Pitch(), last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);
@@ -42,7 +42,7 @@ function bindAction(id,action){
  button.addEventListener('click',e=>{if(!e?.detail&&!e?.pointerType)action()});
 }
 let lastPhase='ready';
-function launch(){if(game.phase==='flying')return;if(game.phase==='won'||game.phase==='lost')game=new FlightGame();resetInput();pitch=new Pitch();game.launch();last=performance.now();canvas.focus({preventScroll:true});render()}
+function launch(){if(game.phase==='flying')return;if(game.phase==='lost')game=new FlightGame();resetInput();pitch=new Pitch();game.launch();last=performance.now();canvas.focus({preventScroll:true});render()}
 $('launch').addEventListener('click',launch);
 $('go').addEventListener('click',launch);
 function land(){if(game.land())resetInput();render()}
@@ -266,7 +266,7 @@ function render(){
   if(game.phase!=='lost'&&(game.phase!=='crashing'||game.fall<.7)){ctx.save();if(game.phase==='flying'&&game.immunity>0&&Math.floor(game.immunity*10)%2===0)ctx.globalAlpha=.55;plane(rx(game.p.x),game.p.y,game.heading,green);ctx.restore()}
   if(game.phase==='servicing'&&game.service>=1.5)crew(home,game.service,game.pitStage);
   const mapScale=(W-14)/WORLD;rect(7,154,W-14,4,'#060c17');rect(7+RUNWAY*mapScale,154,2,4,green);for(const h of game.hangars.filter(h=>h.hp>0))rect(7+h.x*mapScale,154,2,4,orange);for(const x of game.tanks)rect(7+x*mapScale,152,3,6,"#ff639e");if(game.raid)rect(7+game.raid.p.x*mapScale,152,3,6,'#f32856');rect(7+game.p.x*mapScale,153,2,6,'#fff');
-  $('level').textContent=(game.level+1)+'/'+LEVELS.length+' '+game.levelName;$('lives').textContent=game.lives;$('score').textContent=String(game.score).padStart(4,'0');$('remaining').textContent=game.remaining;$('best').textContent=best;$('fuel').value=game.fuel;$('ammo').textContent=game.ammo;$('bombs').textContent=game.bombs;
+  $('level').textContent='R'+game.round+' · '+(game.level+1)+'/'+LEVELS.length+' '+game.levelName;$('lives').textContent=game.lives;$('score').textContent=String(game.score).padStart(4,'0');$('remaining').textContent=game.remaining;$('best').textContent=best;$('fuel').value=game.fuel;$('ammo').textContent=game.ammo;$('bombs').textContent=game.bombs;
   $('weatherText').textContent=game.weather.name;$('airHP').value=game.health;$('baseHP').value=game.baseHP;$('airHealthText').textContent=game.health+'/3';$('baseHealthText').textContent=game.baseHP+'/3';
   const pit=game.phase==='servicing';
   $('raidAlert').hidden=!(game.raidWarning||game.tankWarning)||(!pit&&game.phase!=='flying');
@@ -285,10 +285,10 @@ function render(){
     $('pitBar').value=game.pitProgress;
     $('stock').textContent='AMMO '+game.ammo+'  B '+game.bombs+'  F '+Math.floor(game.fuel)+'%';
   }else if(!flying){
-    $('panelKicker').textContent=game.phase==='won'?'CAMPAIGN COMPLETE':game.phase==='cleared'?'MISSION COMPLETE':game.phase==='lost'?'MISSION FAILED':'FLIGHT READY';
+    $('panelKicker').textContent=game.phase==='won'?'ROUND '+game.round+' COMPLETE':game.phase==='cleared'?'MISSION COMPLETE':game.phase==='lost'?'MISSION FAILED':'FLIGHT READY';
     $('panelTitle').textContent=game.phase==='won'?'Victory!':game.phase==='cleared'?'Next: '+LEVELS[game.level+1].name:game.phase==='lost'?(game.lossReason==='base'?'Airfield lost':'Game over'):game.levelName;
-    $('panelText').textContent=game.phase==='ready'?'Clear orange objectives. Tap the sky to turn back and land at the green base.':game.score+' points · Best '+best;
-    $('launch').textContent=game.phase==='ready'?'TAKE OFF ↗':game.phase==='cleared'?'NEXT MISSION ↗':'RETRY ↗'
+    $('panelText').textContent=game.phase==='ready'?'Clear orange objectives. Tap the sky to turn back and land at the green base.':game.phase==='won'?'Green Valley · Faster raids and fire':game.score+' points · Best '+best;
+    $('launch').textContent=game.phase==='ready'?'TAKE OFF ↗':game.phase==='cleared'?'NEXT MISSION ↗':game.phase==='won'?'ROUND '+(game.round+1)+' ↗':'RETRY ↗'
   }
 }
 function frame(now){

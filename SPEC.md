@@ -1,10 +1,16 @@
 # Wrist Wings — cross-platform game specification
 
-**Version:** 0.8.0 · **Status:** implemented prototype; watchOS device validation pending.
+**Version:** 0.9.0 · **Status:** implemented prototype; watchOS device validation pending.
 
 ## Goals and non-goals
 
 A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's take-off / flight / attack / return loop. Short sessions, native Digital Crown interaction on watchOS, equivalent gameplay with touch/keyboard on the web. No real-world flight or weapons simulation, network services, accounts, original Sopwith assets, or monetization.
+
+## Endless rounds
+
+After Desert Canyon, tap the next round button to fly Green Valley again. Keep your score, remaining lives, rank progress and guided bombs. Raids arrive sooner and aircraft fire more often through round six. Plane handling and tank speed stay the same.
+
+WON → FLYING starts the next round on one tap, using normal mission initialization including fresh supplies, base, pickups and hazards. Round numbers start at one and continue without a limit. Only retry after LOST resets the run. Show the round on both HUDs. Multiply both raid delays and the shared aircraft firing cooldown below by 1 − 0.08 × min(round − 1, 5). Round two starts with a 14.72 s raid delay in Green Valley. Round six and later use 9.6 s there.
 
 ## Rescue run
 
@@ -31,7 +37,7 @@ Catch the striped parachute for two guided bonus bombs. BOMB spends these first 
 - Ground defence: one pink tank at a time. Spawn after three flight seconds at the first intact hangar, then wait 20 flight seconds after destruction before replacing it. Travel left along the terrain at six units/s. Stop at x=190 (90 units from home). Display a warning for four seconds, then animate a pink arcade pulse over two seconds. Only a completed pulse costs one base HP. Repeat every 16 seconds while the tank survives. A direct hit or a bomb impact within 23 horizontal units removes the tank for 40 points and cancels pending damage. Continue during service and reset between missions.
 - Campaign: Green Valley, Alpine Pass, Desert Canyon. Each has a different piecewise-linear terrain profile, distinct palette, home runway and orange ground objectives. The home strip stays at y=142. Terrain collisions use interpolated ground height, not the decorative background.
 - Hangars and arcade AA turrets are destructible objectives with one or two hit points; each destroyed target awards 100 points. Turrets in range wait 4.5 seconds between shots and launch brightly visible fictional shots in fixed patterns; player contact costs one aircraft HP. Turrets stop firing when destroyed. Enemy patrol sprites earn 50 points and may damage the player on contact after launch grace.
-- Airborne patrols and red raiders share a 3.5-second firing cooldown. After launch grace, an aircraft facing the player at a horizontal separation of 70–115 units fires one bright horizontal arcade shot (85 units/s, 1.6 s lifetime). No tracking. A hit uses the standard damage and immunity rules. Parked aircraft never fire.
+- Airborne patrols and red raiders share a base 3.5-second firing cooldown. After launch grace, an aircraft facing the player at a horizontal separation of 70–115 units fires one bright horizontal arcade shot (85 units/s, 1.6 s lifetime). No tracking. A hit uses the standard damage and immunity rules. Parked aircraft never fire.
 - A falling bomb can also hit a flying patrol or raider before terrain impact, using the same contact radii and points as direct fire (50 or 75). Consume the bomb once and cancel an intercepted raid. Parked patrols do not intercept bombs.
 - Bombs explode against terrain; direct fire can hit ground objectives and patrols. Fire and bomb counts/cooldowns remain limited; service replenishes stocks progressively. Clearing a non-final level shows a Next Mission button; advancing preserves score/lives and resets terrain, objective and patrol state, aircraft and supplies. Final level clears to WON. Crashing does not reset surviving objectives.
 - Sprite auto-uprighting: rotate to physical heading, then mirror its local vertical axis when the plane points left (cosine of heading < 0). This keeps wheels below the body after the exit from a loop without changing direction, steering or simulation.
@@ -46,7 +52,7 @@ Catch the striped parachute for two guided bonus bombs. BOMB spends these first 
 
 | Control | watchOS | Web |
 |---|---|---|
-| Start / restart | Take Off / Retry | Button / Enter |
+| Start / restart | Take Off / Round N / Retry | Button / Enter |
 | Steering | Digital Crown increase/decrease | ↑/↓ held, UP/DOWN buttons, scroll up/down |
 | Reverse direction | TURN or tap flight area | TURN, tap flight area or T |
 | Fire / bomb | Tap separate buttons | Space/B, tap buttons |

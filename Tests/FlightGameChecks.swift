@@ -92,6 +92,13 @@ struct FlightGameChecks {
             } else { precondition(g.phase == .won) }
         }
         precondition(g.score == 1300)
+        g.lives = 2; g.guided = 1; g.rankStart = 1100; g.launch()
+        precondition(g.phase == .flying && g.level == 0 && g.roundNumber == 2 && g.remaining == 3)
+        precondition(g.score == 1300 && g.rank == "PILOT" && g.lives == 2 && g.guided == 1)
+        precondition(abs(g.raidTimer-14.72) < 1e-8)
+        g.roundNumber = 6; g.phase = .won; g.launch()
+        precondition(g.roundNumber == 7 && abs(g.raidTimer-9.6) < 1e-8)
+        precondition(FlightGame().roundNumber == 1)
         g=FlightGame();g.phase = .cleared;g.launch()
         precondition(g.ground(320)==71)
         g.p=V2(x:320,y:80);g.immunity=0;g.step(0.01,crownDegrees:0)

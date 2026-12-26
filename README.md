@@ -6,6 +6,12 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
+**v0.9 — Endless rounds**
+
+After Desert Canyon, tap the next round button to fly Green Valley again. Keep your score, remaining lives, rank progress and guided bombs. Raids arrive sooner and aircraft fire more often through round six. Plane handling and tank speed stay the same.
+
+On watchOS, turn the Crown to climb or dive. Tap FIRE, BOMB, TURN or LAND on screen. Tap the sky to turn, or GO to leave the pit.
+
 **v0.8 — Rescue run**
 
 Catch the striped parachute for two guided bonus bombs. BOMB spends these first and pulls them toward a nearby orange objective. Fly low over the waving pilot for 100 points. Earn Pilot, Ace and Legend at 100, 300 and 600 points in one life. Watch the windsock, the crew salute after a full stop and the flashing fuel warning below 15%. An empty tank triggers a smoking dive and crash.

@@ -20,9 +20,9 @@ struct FlightView: View {
             HStack(spacing: 4) {
                 Text("♥ \(game.lives)").foregroundStyle(green)
                 Spacer(minLength: 0)
-                Text("\(game.score) pts").foregroundStyle(amber)
+                Text("\(game.score)").lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(amber)
                 Spacer(minLength: 0)
-                Text("L\(game.level+1) ▣ \(game.remaining)").foregroundStyle(.white)
+                Text("R\(game.roundNumber) L\(game.level+1) ▣ \(game.remaining)").foregroundStyle(.white)
             }
             .font(.system(size: 12, weight: .bold, design: .monospaced))
             HStack(spacing: 5) {
@@ -108,14 +108,14 @@ struct FlightView: View {
                     Text(game.fuel <= 0 ? "EMPTY" : "CRASH").foregroundStyle(.red)
                 } else {
                     Button {
-                        if game.phase == .won || game.phase == .lost { game = FlightGame() }
+                        if game.phase == .lost { game = FlightGame() }
                         pitch = Pitch()
                         game.launch()
                         lastTick = Date()
                         crownFocus = true
                         WKInterfaceDevice.current().play(.start)
                     } label: {
-                        Text(game.phase == .ready ? "TAKE OFF" : game.phase == .cleared ? "NEXT" : "RETRY")
+                        Text(game.phase == .ready ? "TAKE OFF" : game.phase == .cleared ? "NEXT" : game.phase == .won ? "ROUND \(game.roundNumber+1)" : "RETRY")
                             .font(.system(size: 14, weight: .heavy, design: .monospaced))
                             .frame(maxWidth: .infinity, minHeight: 34)
                     }
@@ -171,7 +171,7 @@ struct FlightView: View {
             VStack(spacing: 1) {
                 Text(title).font(.system(size: 10, weight: .heavy, design: .monospaced))
                 Text(value).font(.system(size: 12, weight: .bold, design: .monospaced))
-            }.frame(maxWidth: .infinity, minHeight: 33)
+            }.frame(maxWidth: .infinity, minHeight: 36).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .foregroundStyle(tint)
@@ -187,6 +187,9 @@ struct FlightView: View {
             if game.phase == .ready {
                 Text("Crown: up / down\nTap sky to turn.")
                 Text("Protect your airfield.\nLand to repair and refuel.")
+            } else if game.phase == .won {
+                Text("Green Valley")
+                Text("Faster raids and fire")
             } else if game.phase == .cleared {
                 Text(Level.all[game.level+1].name)
                 Text("\(game.score) points")

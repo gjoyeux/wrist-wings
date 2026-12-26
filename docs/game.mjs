@@ -45,11 +45,13 @@ export const LEVELS=[
 ];
 export function terrainAt(level,x){const a=LEVELS[level].terrain;for(let i=1;i<a.length;i++){if(x<=a[i][0]){const [x0,y0]=a[i-1],[x1,y1]=a[i];return y0+(y1-y0)*clamp((x-x0)/(x1-x0),0,1)}}return a.at(-1)[1]}
 export class FlightGame{
+ round=1;
+ get delayScale(){return 1-.08*Math.min(this.round-1,5)}
  guided=0; rankStart=0; salute=0;
  get rank(){const n=this.score-this.rankStart;return n>=600?'LEGEND':n>=300?'ACE':n>=100?'PILOT':'CADET'}
  get crateY(){return Math.min(this.ground(260)-8,18+7*this.elapsed)}
  constructor(){this.level=0;this.lives=3;this.score=0;this.phase='ready';this.loadLevel()}
- loadLevel(){this.crate=this.pilot=true;this.salute=0;this.airCooldown=0;this.elapsed=0;this.sparks=[];this.baseHP=3;this.raid=null;this.raidTimer=[16,14,12][this.level];this.lossReason=null;this.hangars=LEVELS[this.level].targets.map(([x,hp,kind],i)=>({x,hp,kind,cooldown:1.5+i*.48}));this.tanks=[];this.tankTimer=3;this.tankCountdown=6;this.service=0;
+ loadLevel(){this.crate=this.pilot=true;this.salute=0;this.airCooldown=0;this.elapsed=0;this.sparks=[];this.baseHP=3;this.raid=null;this.raidTimer=[16,14,12][this.level]*this.delayScale;this.lossReason=null;this.hangars=LEVELS[this.level].targets.map(([x,hp,kind],i)=>({x,hp,kind,cooldown:1.5+i*.48}));this.tanks=[];this.tankTimer=3;this.tankCountdown=6;this.service=0;
   this.rivals=this.hangars.filter(h=>!h.kind).slice(0,LEVELS[this.level].rivals)
    .map(h=>({home:h.x,p:{x:h.x,y:this.ground(h.x)-8},phase:0,hp:1}));this.resetPlane()}
  get weather(){return weatherAt(this.level,this.elapsed)}
@@ -77,7 +79,11 @@ export class FlightGame{
    this.heading=side>0?-.16:Math.PI+.16;this.immunity=1.5;
    return;
   }
-  if(this.phase==='cleared'){this.level++;this.loadLevel();this.phase='ready'}if(this.phase!=='ready')return;this.phase='flying';this.p={x:RUNWAY,y:126};this.turnSide=0;this.heading=-.16;this.immunity=1.5}
+  if(this.phase==='won'||this.phase==='cleared'){
+   if(this.phase==='won'){this.round++;this.level=0}else this.level++;
+   this.loadLevel();this.phase='ready';
+  }
+  if(this.phase!=='ready')return;this.phase='flying';this.p={x:RUNWAY,y:126};this.turnSide=0;this.heading=-.16;this.immunity=1.5}
  resetPlane(){this.p={x:RUNWAY,y:GROUND-10};this.health=3;this.turnSide=0;this.heading=0;this.fuel=100;this.ammo=50;this.bombs=8;this.shots=[];this.cooldown=0;this.bombCooldown=0;this.immunity=0}
  get pitStage(){return this.service<2?0:this.service<5?1:this.service<9?2:this.service<14?3:4}
  get pitLabel(){return ['LANDING','RELOAD','REFUEL','REPAIR','READY'][this.pitStage]}
@@ -128,7 +134,7 @@ export class FlightGame{
   const gap=(this.p.x-origin.x)*side;
   if(this.airCooldown>0||this.immunity>0||gap<70||gap>115)return;
   this.shots.push({p:{x:origin.x+side*13,y:origin.y},v:{x:85*side,y:0},life:1.6,bomb:false,enemy:true});
-  this.airCooldown=3.5;
+  this.airCooldown=3.5*this.delayScale;
  }
  step(delta,crownDegrees){
   if(this.phase==='crashing'&&Number.isFinite(delta)){this.fallStep(clamp(delta,0,.05));return}
@@ -185,7 +191,7 @@ export class FlightGame{
   }
   if(!parked&&this.rivals.some(r=>r.hp>0&&distance(this.p,r.p)<11)){this.damage();if(this.phase!=='flying')return}
   if(!this.raid){this.raidTimer-=dt;if(base&&this.raidTimer<=1e-8)this.raid={p:{x:base.x,y:this.ground(base.x)-8}}}
-  if(this.raid){this.raid.p.x-=32*dt;this.raid.p.y=Math.max(24,this.raid.p.y-50*dt);if(this.raid.p.x<=RUNWAY){this.baseHP--;this.spark({x:RUNWAY,y:125});this.raid=null;this.raidTimer=[18,16,14][this.level];if(this.baseHP<=0){this.phase='lost';this.lossReason='base';this.shots=[];return}}}
+  if(this.raid){this.raid.p.x-=32*dt;this.raid.p.y=Math.max(24,this.raid.p.y-50*dt);if(this.raid.p.x<=RUNWAY){this.baseHP--;this.spark({x:RUNWAY,y:125});this.raid=null;this.raidTimer=[18,16,14][this.level]*this.delayScale;if(this.baseHP<=0){this.phase='lost';this.lossReason='base';this.shots=[];return}}}
   if(this.raid)this.airFire(this.raid.p,-1);
   for(const r of this.rivals)if(r.hp>0&&r.phase>0){
    this.airFire(r.p,r.p.y>36||Math.cos(r.phase*.55)>0?-1:1);
@@ -204,7 +210,7 @@ export class FlightGame{
    const tank=this.tanks.findIndex(x=>impact?Math.abs(x-s.p.x)<=23:!s.bomb&&Math.hypot(x-s.p.x,this.ground(x)-5-s.p.y)<9);
    if(tank>=0){this.tanks.splice(tank,1);this.tankTimer=20;this.tankCountdown=6;this.score+=40;this.spark(s.p);s.life=0;if(!impact)continue}
    if(impact){for(const h of this.hangars.filter(h=>h.hp>0&&Math.abs(h.x-s.p.x)<=23))this.hit(h);this.spark({x:s.p.x,y:this.ground(s.p.x)-4});s.life=0}
-   else {if(this.raid&&distance(s.p,this.raid.p)<10){this.spark(this.raid.p);this.raid=null;this.raidTimer=[18,16,14][this.level];this.score+=75;s.life=0;continue}const r=this.rivals.find(r=>r.hp>0&&(!s.bomb||r.phase>0)&&distance(s.p,r.p)<9);if(r){r.hp=0;this.score+=50;this.spark(r.p);s.life=0}
+   else {if(this.raid&&distance(s.p,this.raid.p)<10){this.spark(this.raid.p);this.raid=null;this.raidTimer=[18,16,14][this.level]*this.delayScale;this.score+=75;s.life=0;continue}const r=this.rivals.find(r=>r.hp>0&&(!s.bomb||r.phase>0)&&distance(s.p,r.p)<9);if(r){r.hp=0;this.score+=50;this.spark(r.p);s.life=0}
     else if(!s.bomb){const h=this.hangars.find(h=>h.hp>0&&Math.abs(h.x-s.p.x)<12&&s.p.y>=this.ground(h.x)-14&&s.p.y<=this.ground(h.x));if(h){this.hit(h);s.life=0}}
     if(s.p.y>=this.ground(s.p.x))s.life=0}
   }

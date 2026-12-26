@@ -73,6 +73,8 @@ struct FlightGame {
     static let worldWidth = 1120.0
     static let groundY = 142.0
     static let runway = 100.0
+    var roundNumber = 1
+    var delayScale: Double { 1 - 0.08 * Double(min(roundNumber-1,5)) }
     var level = 0
     var phase: Phase = .ready
     var p = V2(x: runway, y: groundY-10)
@@ -123,7 +125,7 @@ struct FlightGame {
     static func wrap(_ angle: Double) -> Double { atan2(sin(angle), cos(angle)) }
     mutating private func loadLevel() {
         crate = true; pilot = true; salute = 0
-        elapsed = 0; airCooldown = 0; sparks.removeAll(); baseHP = 3; raid = nil; raidTimer = [16.0,14.0,12.0][level]; lossReason = nil
+        elapsed = 0; airCooldown = 0; sparks.removeAll(); baseHP = 3; raid = nil; raidTimer = [16.0,14.0,12.0][level] * delayScale; lossReason = nil
         let current = Level.all[level]
         hangars = current.targets.enumerated().map { i,t in
             Hangar(id:i+1,x:t.0,hp:t.1,kind:t.2,cooldown:1.5+Double(i)*0.48)
@@ -156,8 +158,10 @@ struct FlightGame {
             immunity = 1.5
             return
         }
-        if phase == .cleared {
-            level += 1; loadLevel(); phase = .ready
+        if phase == .cleared || phase == .won {
+            if phase == .won { roundNumber += 1; level = 0 }
+            else { level += 1 }
+            loadLevel(); phase = .ready
         }
         guard phase == .ready else { return }
         phase = .flying
@@ -249,7 +253,7 @@ struct FlightGame {
         nextID += 1
         let start = V2(x:origin.x+side*13,y:origin.y)
         shots.append(Shot(id:nextID,p:start,v:V2(x:85*side,y:0),life:1.6,bomb:false,enemy:true))
-        airCooldown = 3.5
+        airCooldown = 3.5 * delayScale
     }
     mutating func step(_ delta: Double, crownDegrees: Double) {
         if phase == .crashing && delta.isFinite { fallStep(min(max(delta,0),0.05)); return }
@@ -327,7 +331,7 @@ struct FlightGame {
             raid = active
             if active.x <= Self.runway {
                 baseHP -= 1; addSpark(at: V2(x: Self.runway,y:125))
-                raid = nil; raidTimer = [18.0,16.0,14.0][level]
+                raid = nil; raidTimer = [18.0,16.0,14.0][level] * delayScale
                 if baseHP <= 0 { phase = .lost; lossReason = "base"; shots.removeAll(); return }
             }
         }
@@ -374,7 +378,7 @@ struct FlightGame {
                 addSpark(at: V2(x:s.p.x,y:ground(s.p.x)-4)); shots[i].life = 0
             } else {
                 if let active = raid, distance(s.p, active) < 10 {
-                    addSpark(at: active); raid = nil; raidTimer = [18.0,16.0,14.0][level]
+                    addSpark(at: active); raid = nil; raidTimer = [18.0,16.0,14.0][level] * delayScale
                     score += 75; shots[i].life = 0; continue
                 }
                 if let j = rivals.firstIndex(where: { $0.hp>0 && (!s.bomb || $0.phase > 0) && distance(s.p,$0.p)<9 }) {

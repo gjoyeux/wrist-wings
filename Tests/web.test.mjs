@@ -20,6 +20,12 @@ test('all levels clear, preserve score/lives and win',()=>{
   if(g.phase==='cleared'){g.launch();assert.equal(g.phase,'flying');assert.equal(g.score,score);assert.equal(g.bombs,8)}
  }
  assert.equal(g.score,1300);
+ g.lives=2;g.guided=1;g.rankStart=1100;g.launch();
+ assert.deepEqual([g.phase,g.round,g.level,g.score,g.lives,g.rank,g.guided,g.remaining],['flying',2,0,1300,2,'PILOT',1,3]);
+ assert.ok(Math.abs(g.raidTimer-14.72)<1e-8);
+ g.round=6;g.phase='won';g.launch();
+ assert.equal(g.round,7);assert.equal(g.raidTimer,9.6);
+ assert.equal(new FlightGame().round,1);
 });
 test('mountain collision and turret hazard',()=>{
  const g=new FlightGame();g.phase='cleared';g.launch();assert.equal(g.level,1);
