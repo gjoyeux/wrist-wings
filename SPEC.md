@@ -98,7 +98,7 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 
 Version 0.11.0 (commit `64d5637`) passed 27 web tests, the project structure check and Swift core checks in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/52016039757). The unsigned watchOS simulator build failed because Swift could not type-check `FlightView.body` in time.
 
-Commit `59727dd` extracts the instrument overlay and its typed label from `FlightView.body` without changing gameplay or layout. The [corrective run](https://github.com/gjoyeux/wrist-wings/actions/runs/52020906469) passed the web and structure checks. Both watchOS attempts were cancelled before any steps ran. Simulator runtime and physical Series 10 testing remain pending.
+Commit `59727dd` extracts the instrument overlay and its typed label from `FlightView.body` without changing gameplay or layout. The [corrective run](https://github.com/gjoyeux/wrist-wings/actions/runs/52020906469) passed the web and structure checks. Both watchOS attempts were cancelled before any steps ran. The [next public run](https://github.com/gjoyeux/wrist-wings/actions/runs/52024489894) on `df6123e` used the same app code and passed all 27 web tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation. Simulator runtime and physical Series 10 testing remain pending.
 
 ### Version 0.10.0 verification
 
