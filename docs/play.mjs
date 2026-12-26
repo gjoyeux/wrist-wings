@@ -1,4 +1,4 @@
-import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=090';
+import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=0100';
 let game=new FlightGame(), pitch=new Pitch(), last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);
@@ -109,7 +109,10 @@ function plane(x,y,a,tint){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale
 const PALETTES=[
  {sky:'#69b8cb',horizon:'#e4e6c6',far:'#709d99',near:'#447d69',ground:'#3b6248',edge:'#8eb568',dark:'#294937'},
  {sky:'#719abb',horizon:'#d9e7e8',far:'#a0b7c9',near:'#536f8b',ground:'#596c79',edge:'#e4edf0',dark:'#3a5262'},
- {sky:'#df9d61',horizon:'#ffe1a4',far:'#c28d68',near:'#a45d43',ground:'#8d503c',edge:'#efb46f',dark:'#663d37'}
+ {sky:'#df9d61',horizon:'#ffe1a4',far:'#c28d68',near:'#a45d43',ground:'#8d503c',edge:'#efb46f',dark:'#663d37'},
+ {sky:'#4896cf',horizon:'#f6deb9',far:'#82b3bf',near:'#277fa1',ground:'#186892',edge:'#fff',dark:'#23738d'},
+ {sky:'#302956',horizon:'#a590be',far:'#72668b',near:'#494464',ground:'#383343',edge:'#80a9ad',dark:'#242039'},
+ {sky:'#090d24',horizon:'#241945',far:'#514e75',near:'#706a8d',ground:'#8986a1',edge:'#c5c6e0',dark:'#52556c'}
 ];
 function burst(x,y,t){
  ctx.save();
@@ -164,8 +167,10 @@ function render(){
   const camera=Math.min(Math.max(game.p.x-W*.47,0),WORLD-W), rx=x=>x-camera;
   const pal=PALETTES[game.level];
   const grad=ctx.createLinearGradient(0,0,0,142);grad.addColorStop(0,pal.sky);grad.addColorStop(1,pal.horizon);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  if(!game.moon){
   ctx.fillStyle=game.level===2?'#fff0b0':'#fff4cf';ctx.beginPath();ctx.arc(W*.82-camera*.04,27,13,0,Math.PI*2);ctx.fill();
   for(let i=0;i<8;i++){const x=((i*181+45)-camera*.22)%W;rect(x,18+(i%3)*15,21,3,'#ffffff8a');rect(x+5,15+(i%3)*15,12,4,'#ffffffa0')}
+  }
   for(const [color,factor,base,amp] of [[pal.far,.35,102,17],[pal.near,.64,126,12]]){
     ctx.beginPath();ctx.moveTo(0,160);
     for(let x=0;x<=W;x+=4)ctx.lineTo(x,base+amp*Math.sin((x+camera*factor)*.023)+amp*.45*Math.cos((x+camera*factor)*.064));
@@ -186,10 +191,97 @@ function render(){
       else rect(x,y,3+i%5,1,'#f9d49aaf');
     }
   }
-  const home=rx(RUNWAY);rect(home-43,139,86,3,'#ffffff73');for(let i=-3;i<=3;i++)rect(home+i*11-3,140,6,1,'#fff');
+  const home=rx(RUNWAY);
+        const ink='#222941',sea='#126995',width=W
+        const time = game.elapsed
+        if(game.level == 3){
+            rect(0,104,width,56,sea)
+            rect(0,105,width,2,'#79efff')
+            for(let i=0;i<38;i++) {
+                const d = i
+                const x = rx(37*d+5*Math.sin(time*2+d))
+                rect(x,114+21*Math.sin(d*7)+12,18,1,'#79efff')
+                rect(x+15,145+3*Math.cos(time+d),12,2,'white')
+            }
+            rect(home-72,139,145,5,ink)
+            rect(home-64,144,122,6,ink)
+            rect(home-56,150,106,2,'red')
+            rect(home-70,138,140,2,'#7f92ab')
+            rect(home-29,109,3,14,ink)
+            rect(home-34,113,13,3,'white')
+            rect(home-37,117,18,6,ink)
+            rect(home-35,118,12,2,'#79efff')
+            if(game.pilot){
+                rect(rx(376),141,18,3,'#ffda54')
+            }
+            for(const h of game.hangars.filter(a=>a.hp>0)) {
+                const x = rx(h.x)
+                rect(x-21,136,42,4,ink)
+                rect(x-17,140,34,4,ink)
+                rect(x-13,144,26,2,'red')
+                rect(x-19,135,38,2,'#ff963d')
+                rect(x-7,126,14,9,'#7f92ab')
+                rect(x-8,125,16,3,'#ff963d')
+                rect(x-5,129,9,2,ink)
+                rect(x,115,2,10,ink)
+                rect(x+2,116,7,4,'#ff963d')
+                if(h.kind == 1){
+                    rect(x-16,130,4,6,'#091228')
+                }
+            }
+            for(const tank of game.tanks) {
+                const x = rx(tank)
+                rect(x-11,137,22,4,'#ff639e')
+                rect(x-8,141,16,3,ink)
+                rect(x-4,132,9,5,'white')
+                rect(x-15,143,6,1,'#79efff')
+            }
+        }
+        for(const center of game.clouds) {
+            const x = rx(center)
+            rect(x-53,0,106,35,ink)
+            rect(x-48,32,96,10,ink)
+            rect(x-39,39,78,6,ink)
+            rect(x-53,34,106,2,'#9053ce')
+            for(const offset of [-36.0,0.0,36.0]) {
+                const u = x+offset
+                const bolt = Math.sin(time*5+offset) > 0 ? '#ffda54' : '#79efff'
+                rect(u-4,22,6,9,bolt)
+                rect(u-7,30,12,4,bolt)
+                rect(u,34,4,7,bolt)
+                rect(u-3,40,4,8,bolt)
+            }
+        }
+        if(game.moon){
+            for(let i=0;i<54;i++) {
+                const d = i
+                rect(width*(0.5+0.49*Math.sin(d*23)),50+47*Math.cos(d*19),1,1,'white')
+            }
+            const earth = width*0.75
+            rect(earth-13,15,26,28,'#3878e6')
+            rect(earth-16,20,32,18,'#3878e6')
+            rect(earth-11,19,14,7,'#8aed6e')
+            rect(earth-4,26,8,10,'#8aed6e')
+            rect(earth+5,31,9,5,'#8aed6e')
+            rect(earth-9,15,18,3,'white')
+            for(const r of game.rivals.filter(a=>a.hp>0)) {
+                const x = rx(r.p.x), y = r.p.y
+                rect(x-7,y-10,14,9,'#79efff')
+                rect(x-5,y-8,10,7,'#8aed6e')
+                rect(x-3,y-6,2,3,'#091228')
+                rect(x+2,y-6,2,3,'#091228')
+                rect(x-13,y-1,26,4,'#9053ce')
+                rect(x-9,y+3,18,3,'#7f92ab')
+                rect(x-5,y+6,10,2,'#79efff')
+                for(const light of [-9.0,0.0,9.0]) {
+                    rect(x+light-1,y,3,2,Math.sin(time*8+light) > 0 ? '#ffda54' : 'white')
+                }
+            }
+        }
+  rect(home-43,139,86,3,'#ffffff73');for(let i=-3;i<=3;i++)rect(home+i*11-3,140,6,1,'#fff');
   rect(home-31,125,18,14,'#87f7b888');rect(home-28,129,12,10,sky);rect(home-32,123,20,3,game.baseHP===0?'#687078':game.baseHP===1?'#ff6464':green);
   for(let i=0;i<3;i++)rect(home-31+i*6,119,5,2,i<game.baseHP?green:'#593333');
-  for(const h of game.hangars){const x=rx(h.x),y=game.ground(h.x);if(h.hp>0){
+  if(game.level!==3)for(const h of game.hangars){const x=rx(h.x),y=game.ground(h.x);if(h.hp>0){
     if(h.kind===1){rect(x-9,y-5,18,5,'#4b3432');rect(x-6,y-9,12,4,orange);rect(x-2,y-14,4,9,'#522f30');rect(x-2,y-14,2,5,'#fff0bc');if(h.hp>1)rect(x-7,y-10,14,2,'#bf633e')}
     else {rect(x-11,y-10,22,10,'#995334');rect(x-13,y-12,26,3,orange);rect(x-5,y-7,10,7,'#2a3840');rect(x+7,y-17,2,5,'#7c4131');if(h.hp>1)rect(x-7,y-18,14,6,'#cb8053')}
    }else{rect(x-10,y-3,20,3,'#66757c');rect(x-7,y-7,4,4,'#607075')}}
@@ -197,21 +289,23 @@ function render(){
     const x=rx(game.pulseX);
     rect(x-3,127,6,5,'#ff639e');rect(x+3,129,6,2,'#fff');
   }
-  for(const tank of game.tanks){
+  if(game.level!==3)for(const tank of game.tanks){
     const x=rx(tank),y=game.ground(tank),pink='#ff639e';
     rect(x-8,y-4,16,4,'#101523');rect(x-7,y-7,14,4,pink);
     rect(x-4,y-10,8,4,pink);rect(x-13,y-9,11,2,pink);
     for(const dx of [-5,0,5])rect(x+dx-1,y-3,2,2,'#a6bacf');
   }
-  for(const r of game.rivals.filter(r=>r.hp>0))plane(rx(r.p.x),r.p.y,r.phase===0?Math.PI:r.p.y>36?Math.PI+.48:Math.cos(r.phase*.55)>0?Math.PI:0,orange);
+  if(!game.moon)for(const r of game.rivals.filter(r=>r.hp>0))plane(rx(r.p.x),r.p.y,r.phase===0?Math.PI:r.p.y>36?Math.PI+.48:Math.cos(r.phase*.55)>0?Math.PI:0,orange);
   if(game.raid){const a=game.raid.p;plane(rx(a.x),a.y,a.y>24?Math.PI+.48:Math.PI,'#f66070');rect(rx(a.x)-2,a.y-13,4,3,'#f32856')}
   const flutter = Math.sin(game.elapsed*8)
+  if(!game.moon){
   const wind = game.weather.dx < 0 ? -1.0 : 1.0
   rect(home-43,121,2,21,'black')
   for(let i=0;i<4;i++) {
       const d = i
       const drop = Math.abs(game.weather.dx) < 1 ? d*2 : d*flutter
       rect(home-43+wind*d*3,121+drop,3,4,i%2 == 0 ? 'red' : 'white')
+  }
   }
   if(game.crate){
       const x = rx(260), y = game.crateY
@@ -265,9 +359,10 @@ function render(){
   }
   if(game.phase!=='lost'&&(game.phase!=='crashing'||game.fall<.7)){ctx.save();if(game.phase==='flying'&&game.immunity>0&&Math.floor(game.immunity*10)%2===0)ctx.globalAlpha=.55;plane(rx(game.p.x),game.p.y,game.heading,green);ctx.restore()}
   if(game.phase==='servicing'&&game.service>=1.5)crew(home,game.service,game.pitStage);
-  const mapScale=(W-14)/WORLD;rect(7,154,W-14,4,'#060c17');rect(7+RUNWAY*mapScale,154,2,4,green);for(const h of game.hangars.filter(h=>h.hp>0))rect(7+h.x*mapScale,154,2,4,orange);for(const x of game.tanks)rect(7+x*mapScale,152,3,6,"#ff639e");if(game.raid)rect(7+game.raid.p.x*mapScale,152,3,6,'#f32856');rect(7+game.p.x*mapScale,153,2,6,'#fff');
+  const mapScale=(W-14)/WORLD;rect(7,154,W-14,4,'#060c17');if(game.moon)for(const r of game.rivals)if(r.hp)rect(7+r.p.x*mapScale,154,3,4,'cyan');rect(7+RUNWAY*mapScale,154,2,4,green);for(const h of game.hangars.filter(h=>h.hp>0))rect(7+h.x*mapScale,154,2,4,orange);for(const x of game.tanks)rect(7+x*mapScale,152,3,6,"#ff639e");if(game.raid)rect(7+game.raid.p.x*mapScale,152,3,6,'#f32856');rect(7+game.p.x*mapScale,153,2,6,'#fff');
+  $('objective').textContent=game.moon?'UFO':game.level===3?'SHIPS':'BASES';
   $('level').textContent='R'+game.round+' · '+(game.level+1)+'/'+LEVELS.length+' '+game.levelName;$('lives').textContent=game.lives;$('score').textContent=String(game.score).padStart(4,'0');$('remaining').textContent=game.remaining;$('best').textContent=best;$('fuel').value=game.fuel;$('ammo').textContent=game.ammo;$('bombs').textContent=game.bombs;
-  $('weatherText').textContent=game.weather.name;$('airHP').value=game.health;$('baseHP').value=game.baseHP;$('airHealthText').textContent=game.health+'/3';$('baseHealthText').textContent=game.baseHP+'/3';
+  $('weatherText').textContent=game.moon?game.bonusTime+'s':game.level===4?'STORM':game.weather.name;$('airHP').value=game.health;$('baseHP').value=game.baseHP;$('airHealthText').textContent=game.health+'/3';$('baseHealthText').textContent=game.baseHP+'/3';
   const pit=game.phase==='servicing';
   $('raidAlert').hidden=!(game.raidWarning||game.tankWarning)||(!pit&&game.phase!=='flying');
   $('raidAlert').textContent=game.tankWarning?'TANK · '+Math.ceil(game.tankCountdown)+' s'+(game.raidWarning?' + RAID':''):'⚠ AIRFIELD UNDER THREAT';
@@ -287,7 +382,7 @@ function render(){
   }else if(!flying){
     $('panelKicker').textContent=game.phase==='won'?'ROUND '+game.round+' COMPLETE':game.phase==='cleared'?'MISSION COMPLETE':game.phase==='lost'?'MISSION FAILED':'FLIGHT READY';
     $('panelTitle').textContent=game.phase==='won'?'Victory!':game.phase==='cleared'?'Next: '+LEVELS[game.level+1].name:game.phase==='lost'?(game.lossReason==='base'?'Airfield lost':'Game over'):game.levelName;
-    $('panelText').textContent=game.phase==='ready'?'Clear orange objectives. Tap the sky to turn back and land at the green base.':game.phase==='won'?'Green Valley · Faster raids and fire':game.score+' points · Best '+best;
+    $('panelText').textContent=game.phase==='ready'?'Clear orange objectives. Tap the sky to turn back and land at the green base.':game.phase==='won'?'Green Valley · Faster raids and fire':game.phase==='cleared'&&game.level===4?'30s · Hit UFOs · No risk':game.phase==='cleared'&&game.level===3?'Stay below electric clouds':game.score+' points · Best '+best;
     $('launch').textContent=game.phase==='ready'?'TAKE OFF ↗':game.phase==='cleared'?'NEXT MISSION ↗':game.phase==='won'?'ROUND '+(game.round+1)+' ↗':'RETRY ↗'
   }
 }

@@ -42,7 +42,10 @@ struct Level {
     static let all: [Level] = [
         Level(name: "Green Valley", terrain: [(0,142),(165,142),(240,132),(320,142),(410,142),(500,133),(580,142),(740,142),(830,132),(930,142),(1120,142)], targets: [(460,1,0),(715,1,0),(925,2,0)], rivals: 2),
         Level(name: "Alpine Pass", terrain: [(0,142),(170,142),(245,119),(320,71),(390,112),(445,142),(515,142),(590,113),(650,60),(710,103),(780,142),(930,142),(1010,95),(1120,120)], targets: [(480,1,0),(790,1,1),(920,2,0),(1060,1,1)], rivals: 2),
-        Level(name: "Desert Canyon", terrain: [(0,142),(172,142),(250,104),(330,104),(390,143),(500,143),(555,96),(640,96),(720,142),(800,142),(880,103),(950,103),(1020,142),(1120,142)], targets: [(290,1,1),(455,2,0),(610,1,1),(775,1,0),(930,2,1),(1060,1,0)], rivals: 3)
+        Level(name: "Desert Canyon", terrain: [(0,142),(172,142),(250,104),(330,104),(390,143),(500,143),(555,96),(640,96),(720,142),(800,142),(880,103),(950,103),(1020,142),(1120,142)], targets: [(290,1,1),(455,2,0),(610,1,1),(775,1,0),(930,2,1),(1060,1,0)], rivals: 3),
+        Level(name: "Coral Sea", terrain: [(0, 142), (1120, 142)], targets: [(355, 1, 0), (515, 1, 1), (680, 1, 0), (845, 1, 1), (1020, 1, 0)], rivals: 3),
+        Level(name: "Thunder Pass", terrain: [(0, 142), (180, 142), (330, 130), (435, 109), (490, 139), (655, 133), (750, 100), (820, 140), (990, 124), (1120, 142)], targets: [(330, 1, 0), (490, 1, 1), (655, 1, 0), (820, 1, 1), (990, 1, 0)], rivals: 3),
+        Level(name: "Moon Rush", terrain: [(0, 142), (170, 142), (245, 112), (370, 146), (505, 123), (610, 143), (750, 117), (885, 146), (990, 112), (1120, 142)], targets: [], rivals: 5)
     ]
     func ground(_ x: Double) -> Double {
         for i in 1..<terrain.count where x <= terrain[i].0 {
@@ -59,13 +62,13 @@ struct ArcadeWeather {
 
     static func at(level: Int, elapsed: Double) -> ArcadeWeather {
         let cycle = (elapsed.truncatingRemainder(dividingBy:24)+24).truncatingRemainder(dividingBy:24)
-        if cycle < 4 || cycle >= 18 { return ArcadeWeather(name:"CLEAR",dx:0,dy:0) }
+        if level == 5 || cycle < 4 || cycle >= 18 { return ArcadeWeather(name:"CLEAR",dx:0,dy:0) }
         let wave = sin(elapsed*1.6), lift = cos(elapsed*1.1)
         return [
             ArcadeWeather(name:"RAIN",dx:5*wave,dy:1.2*lift),
             ArcadeWeather(name:"SNOW",dx:3*wave,dy:2.4*lift),
             ArcadeWeather(name:"DUST",dx:7*wave,dy:1.7*lift)
-        ][level]
+        ][level >= 3 ? 0 : level]
     }
 }
 struct FlightGame {
@@ -116,16 +119,19 @@ struct FlightGame {
     init() { loadLevel() }
     var weather: ArcadeWeather { ArcadeWeather.at(level: level, elapsed: elapsed) }
     var levelName: String { Level.all[level].name }
-    var remaining: Int { hangars.filter { $0.hp > 0 }.count }
+    var moon: Bool { level == 5 }
+    var clouds: [Double] { level == 4 ? [325,595,875] : [] }
+    var bonusTime: Int { max(0,Int(ceil(30-elapsed))) }
+    var remaining: Int { moon ? rivals.filter { $0.hp > 0 }.count : hangars.filter { $0.hp > 0 }.count }
     func ground(_ x: Double) -> Double { Level.all[level].ground(x) }
     static func uprightFlip(_ angle: Double) -> Double { cos(angle)<0 ? -1 : 1 }
     var canLand: Bool {
-        phase == .flying && abs(p.x-Self.runway) <= 100
+        !moon && phase == .flying && abs(p.x-Self.runway) <= 100
     }
     static func wrap(_ angle: Double) -> Double { atan2(sin(angle), cos(angle)) }
     mutating private func loadLevel() {
-        crate = true; pilot = true; salute = 0
-        elapsed = 0; airCooldown = 0; sparks.removeAll(); baseHP = 3; raid = nil; raidTimer = [16.0,14.0,12.0][level] * delayScale; lossReason = nil
+        crate = !moon; pilot = !moon; salute = 0
+        elapsed = 0; airCooldown = 0; sparks.removeAll(); baseHP = 3; raid = nil; raidTimer = [16.0,14.0,12.0][min(level,2)] * delayScale; lossReason = nil
         let current = Level.all[level]
         hangars = current.targets.enumerated().map { i,t in
             Hangar(id:i+1,x:t.0,hp:t.1,kind:t.2,cooldown:1.5+Double(i)*0.48)
@@ -133,6 +139,11 @@ struct FlightGame {
         tanks = []; tankTimer = 3; tankCountdown = 6; service = 0
         rivals = hangars.filter { $0.kind == 0 }.prefix(current.rivals).map { h in
             Rival(id:10+h.id,p:V2(x:h.x,y:current.ground(h.x)-8),home:h.x,phase:0)
+        }
+        if moon {
+            rivals = [240.0,425,605,790,975].map { x in
+                Rival(id:Int(x),p:V2(x:x,y:70),home:x,phase:1)
+            }
         }
         resetPlane()
     }
@@ -220,7 +231,7 @@ struct FlightGame {
         else { resetPlane(); phase = .ready }
     }
     mutating func damage() {
-        guard phase == .flying, immunity <= 0 else { return }
+        guard !moon, phase == .flying, immunity <= 0 else { return }
         health -= 1; addSpark(at: p); immunity = 1.1
         if health <= 0 { crash() }
     }
@@ -249,7 +260,7 @@ struct FlightGame {
     }
     private mutating func airFire(_ origin: V2, side: Double) {
         let gap = (p.x-origin.x)*side
-        guard airCooldown <= 0, immunity <= 0, gap >= 70, gap <= 115 else { return }
+        guard !moon, airCooldown <= 0, immunity <= 0, gap >= 70, gap <= 115 else { return }
         nextID += 1
         let start = V2(x:origin.x+side*13,y:origin.y)
         shots.append(Shot(id:nextID,p:start,v:V2(x:85*side,y:0),life:1.6,bomb:false,enemy:true))
@@ -286,6 +297,11 @@ struct FlightGame {
             salute = max(0,salute-dt)
             if crate && distance(p,V2(x:260,y:crateY)) <= 17 { crate = false; guided += 2 }
             if pilot && abs(p.x-385) <= 18 && ground(385)-p.y <= 32 { pilot = false; score += 100 }
+            if p.y <= 48 && immunity <= 0 && clouds.contains(where: { abs($0-p.x) <= 53 }) {
+                damage()
+                guard phase == .flying else { return }
+                p.y = 58
+            }
             fuel = max(0, fuel-dt)
             if p.y >= ground(p.x)-5 {
                 if abs(p.x-Self.runway) < 52 && abs(sin(heading)) < 0.6 && land() { return }; damage()
@@ -309,6 +325,12 @@ struct FlightGame {
         }
         for i in rivals.indices where rivals[i].hp > 0 {
             let home = rivals[i].home
+            if moon {
+                let x = home+35*sin(elapsed*1.6+home)
+                let y = 68+29*sin(elapsed*2+home)
+                rivals[i].p = V2(x:x,y:y)
+                continue
+            }
             if rivals[i].phase == 0 {
                 guard hangars.contains(where: { $0.x == home && $0.hp > 0 }) else {
                     rivals[i].hp = 0; continue
@@ -331,7 +353,7 @@ struct FlightGame {
             raid = active
             if active.x <= Self.runway {
                 baseHP -= 1; addSpark(at: V2(x: Self.runway,y:125))
-                raid = nil; raidTimer = [18.0,16.0,14.0][level] * delayScale
+                raid = nil; raidTimer = [18.0,16.0,14.0][min(level,2)] * delayScale
                 if baseHP <= 0 { phase = .lost; lossReason = "base"; shots.removeAll(); return }
             }
         }
@@ -378,11 +400,11 @@ struct FlightGame {
                 addSpark(at: V2(x:s.p.x,y:ground(s.p.x)-4)); shots[i].life = 0
             } else {
                 if let active = raid, distance(s.p, active) < 10 {
-                    addSpark(at: active); raid = nil; raidTimer = [18.0,16.0,14.0][level] * delayScale
+                    addSpark(at: active); raid = nil; raidTimer = [18.0,16.0,14.0][min(level,2)] * delayScale
                     score += 75; shots[i].life = 0; continue
                 }
                 if let j = rivals.firstIndex(where: { $0.hp>0 && (!s.bomb || $0.phase > 0) && distance(s.p,$0.p)<9 }) {
-                    rivals[j].hp = 0; score += 50; addSpark(at:rivals[j].p); shots[i].life = 0
+                    rivals[j].hp = 0; score += moon ? 100 : 50; addSpark(at:rivals[j].p); shots[i].life = 0
                 } else if !s.bomb, let j = hangars.firstIndex(where: { $0.hp>0 && abs($0.x-s.p.x)<12 && s.p.y>=ground($0.x)-14 && s.p.y<=ground($0.x) }) {
                     hit(j); shots[i].life = 0
                 }
@@ -391,7 +413,7 @@ struct FlightGame {
         }
         shots.removeAll { $0.life <= 0 || $0.p.x < -5 || $0.p.x > Self.worldWidth+5 || $0.p.y < -20 }
         for i in sparks.indices { sparks[i].life -= dt }; sparks.removeAll { $0.life <= 0 }
-        if remaining == 0 { phase = level+1 == Level.all.count ? .won : .cleared }
+        if remaining == 0 || (moon && elapsed >= 30-1e-8) { phase = level+1 == Level.all.count ? .won : .cleared }
     }
     private func distance(_ a: V2, _ b: V2) -> Double { hypot(a.x-b.x, a.y-b.y) }
 }

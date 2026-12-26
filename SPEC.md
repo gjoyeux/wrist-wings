@@ -1,14 +1,22 @@
 # Wrist Wings — cross-platform game specification
 
-**Version:** 0.9.0 · **Status:** implemented prototype; watchOS device validation pending.
+**Version:** 0.10.0 · **Status:** implemented prototype; watchOS device validation pending.
 
 ## Goals and non-goals
 
 A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's take-off / flight / attack / return loop. Short sessions, native Digital Crown interaction on watchOS, equivalent gameplay with touch/keyboard on the web. No real-world flight or weapons simulation, network services, accounts, original Sopwith assets, or monetization.
 
+## Extended campaign
+
+Launch from a carrier in Coral Sea and clear the orange fleet. In Thunder Pass, fly below the electric clouds. Finish with Moon Rush, a 30-second bonus with five alien saucers worth 100 points each. No lives are at risk on the Moon.
+
+- Coral Sea uses a level waterline at y=142. The carrier supports the normal pit stop. Ships at 355, 515, 680, 845 and 1020 replace buildings. The moving threat is a pink boat with tank timing. The rescue pilot waits on a raft.
+- Thunder Pass has five objectives at 330, 490, 655, 820 and 990. Three permanent cloud banks centered at 325, 595 and 875 damage the plane at y ≤ 48 within 53 horizontal units. Push it down to y=58 after a hit. Lightning pulses are decorative. Both new missions use rain cycles and base raid delays of 12 and 14 seconds.
+- Moon Rush replaces ground targets with five moving UFOs. No damage, raids, enemy fire, pit stops, pickups or wind. Ground contact bounces. The active timer ends at 30 seconds or the last saucer hit, whichever comes first. WON then offers the next round even if saucers remain. Use remaining saucers as the objective count and show seconds in the weather slot.
+
 ## Endless rounds
 
-After Desert Canyon, tap the next round button to fly Green Valley again. Keep your score, remaining lives, rank progress and guided bombs. Raids arrive sooner and aircraft fire more often through round six. Plane handling and tank speed stay the same.
+After Moon Rush, tap the next round button to fly Green Valley again. Keep your score, remaining lives, rank progress and guided bombs. Raids arrive sooner and aircraft fire more often through round six. Plane handling and tank speed stay the same.
 
 WON → FLYING starts the next round on one tap, using normal mission initialization including fresh supplies, base, pickups and hazards. Round numbers start at one and continue without a limit. Only retry after LOST resets the run. Show the round on both HUDs. Multiply both raid delays and the shared aircraft firing cooldown below by 1 − 0.08 × min(round − 1, 5). Round two starts with a 14.72 s raid delay in Green Valley. Round six and later use 9.6 s there.
 
@@ -35,7 +43,7 @@ Catch the striped parachute for two guided bonus bombs. BOMB spends these first 
 - During the entire stop the aircraft is protected and cannot fire, steer or burn fuel. Existing shots, weather, patrols, raids, tanks, scoring and mission outcomes continue. Base HP is never repaired. A base loss ends play immediately. Hidden/inactive time is excluded. Draw small exhaust puffs in flight, less often on approach and after service, none during crew work.
 - Orange patrols wait on hangar strips, one per hangar up to the level limit. At 110 units from the player, launch into a rising patrol arc. Destroying a hangar before launch cancels its patrol. Airborne patrols remain active. Red raiders climb from the first surviving hangar to y=24. No new aircraft or tanks without a surviving hangar.
 - Ground defence: one pink tank at a time. Spawn after three flight seconds at the first intact hangar, then wait 20 flight seconds after destruction before replacing it. Travel left along the terrain at six units/s. Stop at x=190 (90 units from home). Display a warning for four seconds, then animate a pink arcade pulse over two seconds. Only a completed pulse costs one base HP. Repeat every 16 seconds while the tank survives. A direct hit or a bomb impact within 23 horizontal units removes the tank for 40 points and cancels pending damage. Continue during service and reset between missions.
-- Campaign: Green Valley, Alpine Pass, Desert Canyon. Each has a different piecewise-linear terrain profile, distinct palette, home runway and orange ground objectives. The home strip stays at y=142. Terrain collisions use interpolated ground height, not the decorative background.
+- Campaign: Green Valley, Alpine Pass, Desert Canyon, Coral Sea, Thunder Pass and the Moon Rush bonus. Each has a different piecewise-linear terrain profile, distinct palette, home runway and orange ground objectives. The home strip stays at y=142. Terrain collisions use interpolated ground height, not the decorative background.
 - Hangars and arcade AA turrets are destructible objectives with one or two hit points; each destroyed target awards 100 points. Turrets in range wait 4.5 seconds between shots and launch brightly visible fictional shots in fixed patterns; player contact costs one aircraft HP. Turrets stop firing when destroyed. Enemy patrol sprites earn 50 points and may damage the player on contact after launch grace.
 - Airborne patrols and red raiders share a base 3.5-second firing cooldown. After launch grace, an aircraft facing the player at a horizontal separation of 70–115 units fires one bright horizontal arcade shot (85 units/s, 1.6 s lifetime). No tracking. A hit uses the standard damage and immunity rules. Parked aircraft never fire.
 - A falling bomb can also hit a flying patrol or raider before terrain impact, using the same contact radii and points as direct fire (50 or 75). Consume the bomb once and cancel an intercepted raid. Parked patrols do not intercept bombs.

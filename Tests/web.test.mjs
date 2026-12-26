@@ -13,15 +13,20 @@ test('all levels clear, preserve score/lives and win',()=>{
  const g=new FlightGame();g.launch();
  const bomb=x=>({p:{x,y:g.ground(x)-3},v:{x:0,y:0},life:1,bomb:true,enemy:false});
  for(let i=0;i<LEVELS.length;i++){
+  if(g.moon){
+   assert.equal(g.remaining,5);assert.ok(!g.land());g.immunity=0;assert.ok(!g.damage());
+   g.step(.01,0);
+   for(const r of g.rivals){g.shots=[{...bomb(r.p.x),p:{...r.p}}];g.step(.001,0)}
+  }
   const n=g.hangars.length;assert.equal(g.level,i);
   for(const h of g.hangars){while(h.hp>0){g.shots=[bomb(h.x)];g.step(1/30,0)}}
   assert.equal(g.remaining,0);assert.equal(g.phase,i===LEVELS.length-1?'won':'cleared');
   const score=g.score;assert.ok(score>=n*100);assert.equal(g.lives,3);
   if(g.phase==='cleared'){g.launch();assert.equal(g.phase,'flying');assert.equal(g.score,score);assert.equal(g.bombs,8)}
  }
- assert.equal(g.score,1300);
- g.lives=2;g.guided=1;g.rankStart=1100;g.launch();
- assert.deepEqual([g.phase,g.round,g.level,g.score,g.lives,g.rank,g.guided,g.remaining],['flying',2,0,1300,2,'PILOT',1,3]);
+ assert.equal(g.score,2800);
+ g.lives=2;g.guided=1;g.rankStart=2600;g.launch();
+ assert.deepEqual([g.phase,g.round,g.level,g.score,g.lives,g.rank,g.guided,g.remaining],['flying',2,0,2800,2,'PILOT',1,3]);
  assert.ok(Math.abs(g.raidTimer-14.72)<1e-8);
  g.round=6;g.phase='won';g.launch();
  assert.equal(g.round,7);assert.equal(g.raidTimer,9.6);
@@ -69,9 +74,9 @@ test('raid warning, intercept bonus, persistent base damage and base loss',()=>{
 });
 
 test('weather cycle, bounded drift and paused flight',()=>{
- for(let level=0;level<3;level++){
-   assert.equal(weatherAt(level,0).name,'CLEAR');assert.equal(weatherAt(level,4).name,['RAIN','SNOW','DUST'][level]);
-   assert.equal(weatherAt(level,18).name,'CLEAR');assert.equal(weatherAt(level,28).name,['RAIN','SNOW','DUST'][level]);
+ for(let level=0;level<6;level++){
+   assert.equal(weatherAt(level,0).name,'CLEAR');assert.equal(weatherAt(level,4).name,['RAIN','SNOW','DUST','RAIN','RAIN','CLEAR'][level]);
+   assert.equal(weatherAt(level,18).name,'CLEAR');assert.equal(weatherAt(level,28).name,['RAIN','SNOW','DUST','RAIN','RAIN','CLEAR'][level]);
    for(let t=0;t<48;t+=.1){const w=weatherAt(level,t);assert.ok(Math.abs(w.dx)<=7&&Math.abs(w.dy)<=2.4)}
  }
  const g=new FlightGame();g.launch();g.p={x:200,y:50};g.heading=0;g.elapsed=5;
@@ -108,20 +113,20 @@ test('neutral clears the ceiling in either direction and settles level',()=>{
 });
 test('play all missions at 30 Hz using only launch, pitch, fire and bomb inputs',()=>{
  const g=new FlightGame();
- for(const drops of [[235,397,520,531,542],[247,449,526,538,630],[129,225,237,340,436,536,548,620]]){
+ for(const drops of [[235,397,520,531,542],[247,449,526,538,630],[129,225,237,340,436,536,548,620],[170,276,384,493,604],[144,250,358,368,466,573],[]]){
   g.launch();
-  const pitch=new Pitch();
-  for(let i=0;i<720 && g.phase==='flying';i++){
-   if(i<96)pitch.move(120/30,g.heading,i*1000/30,true);
+  const pitch=new Pitch(),hold=g.level>=4?55:96;
+  for(let i=0;i<905 && g.phase==='flying';i++){
+   if(i<hold)pitch.move(120/30,g.heading,i*1000/30,true);
    else {pitch.direction=0;g.shoot()}
    if(drops.includes(i))g.dropBomb();
    g.step(1/30,pitch.command(g.heading,g.p.y,i*1000/30));
   }
-  assert.equal(g.remaining,0);
+  if(!g.moon)assert.equal(g.remaining,0);
  }
  assert.equal(g.phase,'won');
  assert.equal(g.lives,3);
- assert.equal(g.score,1375); // All 13 objectives plus one intercepted raid
+ assert.equal(g.score,2990); // Five missions and four saucers
  assert.equal(g.health,3);
 });
 
@@ -268,4 +273,17 @@ test('rescue, bonus guidance, promotions and empty-tank crash',()=>{
  for(let i=0;i<33;i++)g.step(.05,0);
  assert.equal(g.phase,'ready');assert.equal(g.rank,'CADET');assert.equal(g.lives,2);
  assert.ok(!g.crate&&!g.pilot&&!g.guided);
+});
+
+test('carrier service, electric ceiling and lunar timeout',()=>{
+ const g=new FlightGame();g.level=2;g.phase='cleared';g.launch();
+ assert.equal(g.levelName,'Coral Sea');assert.ok(g.land());g.launch();
+ g.phase='cleared';g.launch();g.immunity=0;g.heading=0;g.p={x:325,y:50};
+ g.step(.01,0);assert.equal(g.health,3);g.p.y=46;g.step(.01,0);
+ assert.equal(g.health,2);assert.equal(g.p.y,58);
+ g.phase='cleared';g.launch();assert.equal(g.bonusTime,30);
+ for(let i=0;i<600;i++)g.step(.05,0);
+ assert.equal(g.phase,'won');assert.equal(g.lives,3);assert.equal(g.remaining,5);
+ assert.equal(g.baseHP,3);assert.equal(g.shots.length,0);
+ g.launch();assert.equal(g.round,2);assert.equal(g.level,0);
 });

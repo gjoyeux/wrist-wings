@@ -6,9 +6,13 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
+**v0.10 — Sea, storm and space**
+
+Launch from a carrier in Coral Sea and clear the orange fleet. In Thunder Pass, fly below the electric clouds. Finish with Moon Rush, a 30-second bonus with five alien saucers worth 100 points each. No lives are at risk on the Moon.
+
 **v0.9 — Endless rounds**
 
-After Desert Canyon, tap the next round button to fly Green Valley again. Keep your score, remaining lives, rank progress and guided bombs. Raids arrive sooner and aircraft fire more often through round six. Plane handling and tank speed stay the same.
+After Moon Rush, tap the next round button to fly Green Valley again. Keep your score, remaining lives, rank progress and guided bombs. Raids arrive sooner and aircraft fire more often through round six. Plane handling and tank speed stay the same.
 
 On watchOS, turn the Crown to climb or dive. Tap FIRE, BOMB, TURN or LAND on screen. Tap the sky to turn, or GO to leave the pit.
 
@@ -38,7 +42,7 @@ Catch the striped parachute for two guided bonus bombs. BOMB spends these first 
 
 **v0.3 — Defend your airfield:** Three aircraft HP, a short damage grace period, repairs on landing, three airfield HP and recurring red arcade raiders. Intercept them for bonus points; losing the home airfield ends the game. The redesigned profile has one visible main wheel and a tail skid.
 
-**Three missions:** Green Valley, Alpine Pass and Desert Canyon. A redesigned two-wing sprite stays visually upright when flying left after a loop, and collidable terrain and fixed-pattern fictional AA turrets add variety. Clear each level to advance, keeping your lives and score.
+**Five missions and a bonus:** Green Valley, Alpine Pass, Desert Canyon, Coral Sea, Thunder Pass and Moon Rush. A redesigned two-wing sprite stays visually upright when flying left after a loop, and collidable terrain and fixed-pattern fictional AA turrets add variety. Clear each level to advance, keeping your lives and score.
 
 Take off from your airfield, fly over an illustrated scrolling landscape, clear the orange objectives and return to your airfield to refuel. You have three lives and limited ammunition, with a persistent local high score. Everything is single-player, offline-friendly and fictional.
 

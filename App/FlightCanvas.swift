@@ -22,13 +22,20 @@ struct FlightCanvas: View {
                 (Color(red:0.44,green:0.60,blue:0.73), Color(red:0.63,green:0.72,blue:0.79), Color(red:0.33,green:0.44,blue:0.55), Color(red:0.35,green:0.42,blue:0.47), Color(red:0.89,green:0.93,blue:0.94)),
                 (Color(red:0.87,green:0.62,blue:0.38), Color(red:0.76,green:0.55,blue:0.41), Color(red:0.64,green:0.36,blue:0.26), Color(red:0.55,green:0.31,blue:0.24), Color(red:0.94,green:0.71,blue:0.43))
             ]
-            let (day,far,near,ground,edge) = palettes[game.level]
+            let extra: [(Color,Color,Color,Color,Color)] = [
+                (.cyan,.blue,.cyan,.blue,.white),
+                (Color(red:0.31,green:0.26,blue:0.48),.purple,.indigo,.black,.gray),
+                (sky,.indigo,.gray,.gray,.white)
+            ]
+            let (day,far,near,ground,edge) = (palettes+extra)[game.level]
             box(0,0,width,160,day)
+            if !game.moon {
             c.fill(Path(ellipseIn:CGRect(x:width*0.78-camera*0.04,y:16,width:24,height:24)),with:.color(Color(red:1,green:0.94,blue:0.73)))
             for i in 0..<8 {
                 let x = (Double(i*181+45)-camera*0.22).truncatingRemainder(dividingBy:max(width,1))
                 let y = Double(18+(i%3)*15)
                 box(x,y,21,3,.white.opacity(0.55)); box(x+5,y-3,12,4,.white.opacity(0.65))
+            }
             }
             for (shade,factor,base,amp) in [(far,0.35,102.0,17.0),(near,0.64,126.0,12.0)] {
                 var hills=Path(); hills.move(to:CGPoint(x:0,y:160))
@@ -71,6 +78,7 @@ struct FlightCanvas: View {
                     }
                 }
             }
+            specialStage(c,width:width,camera:camera)
             let home = rx(FlightGame.runway)
             box(home-43,139,86,3,.white.opacity(0.45))
             for i in -3...3 { box(home+Double(i)*11-3,140,6,1,.white) }
@@ -78,7 +86,7 @@ struct FlightCanvas: View {
             box(home-28,129,12,10,sky)
             box(home-32,123,20,3,game.baseHP == 0 ? .gray : game.baseHP == 1 ? .red : green)
             for i in 0..<3 { box(home-31+Double(i)*6,119,5,2,i<game.baseHP ? green : .red.opacity(0.35)) }
-            for h in game.hangars {
+            for h in game.hangars where game.level != 3 {
                 let x=rx(h.x),y=game.ground(h.x)
                 if h.hp>0 && h.kind==1 {
                     box(x-9,y-5,18,5,Color(red:0.3,green:0.2,blue:0.18))
@@ -94,24 +102,26 @@ struct FlightCanvas: View {
             if let x = game.pulseX {
                 box(rx(x)-3,127,6,5,.pink); box(rx(x)+3,129,6,2,.white)
             }
-            for tank in game.tanks {
+            for tank in game.tanks where game.level != 3 {
                 let x = rx(tank), y = game.ground(tank)
                 box(x-8,y-4,16,4,.black); box(x-7,y-7,14,4,.pink)
                 box(x-4,y-10,8,4,.pink); box(x-13,y-9,11,2,.pink)
                 for dx in [-5.0,0.0,5.0] { box(x+dx-1,y-3,2,2,.gray) }
             }
-            for r in game.rivals where r.hp>0 {
+            for r in game.rivals where r.hp>0 && !game.moon {
                 let angle: Double = r.phase == 0 ? .pi : (r.p.y > 36 ? .pi + 0.48 : (cos(r.phase*0.55) > 0 ? .pi : 0))
                 plane(c,x:rx(r.p.x),y:r.p.y,angle:angle,tint:orange)
             }
             if let raid = game.raid { plane(c,x:rx(raid.x),y:raid.y,angle:raid.y > 24 ? .pi + 0.48 : .pi,tint:.pink);box(rx(raid.x)-2,raid.y-13,4,3,.red) }
             let flutter = sin(game.elapsed*8)
+            if !game.moon {
             let wind = game.weather.dx < 0 ? -1.0 : 1.0
             box(home-43,121,2,21,.black)
             for i in 0..<4 {
                 let d = Double(i)
                 let drop = abs(game.weather.dx) < 1 ? d*2 : d*flutter
                 box(home-43+wind*d*3,121+drop,3,4,i%2 == 0 ? .red : .white)
+            }
             }
             if game.crate {
                 let x = rx(260), y = game.crateY
@@ -183,12 +193,109 @@ struct FlightCanvas: View {
             box(7,mapY,width-14,4,.black.opacity(0.8))
             let mapScale = (width-14)/FlightGame.worldWidth
             box(7+FlightGame.runway*mapScale,mapY,2,4,green)
+            for r in game.rivals where game.moon && r.hp > 0 { box(7+r.p.x*mapScale,mapY,3,4,.cyan) }
             for h in game.hangars where h.hp > 0 {
                 box(7+h.x*mapScale,mapY,2,4,orange)
             }
             for tank in game.tanks { box(7+tank*mapScale,mapY-2,3,6,.pink) }
             if let raid = game.raid { box(7+raid.x*mapScale,mapY-2,3,6,.red) }
             box(7+game.p.x*mapScale,mapY-1,2,6,.white)
+        }
+    }
+
+    private func specialStage(_ context: GraphicsContext, width: Double, camera: Double) {
+        guard game.level >= 3 else { return }
+        let ink = Color(red:0.13,green:0.16,blue:0.25)
+        let sea = Color(red:0.07,green:0.41,blue:0.58)
+        func rx(_ x: Double) -> Double { x-camera }
+        func box(_ x:Double,_ y:Double,_ w:Double,_ h:Double,_ color:Color) {
+            context.fill(Path(CGRect(x:floor(x),y:floor(y),width:w,height:h)),with:.color(color))
+        }
+        let home = rx(100)
+        let time = game.elapsed
+        if game.level == 3 {
+            box(0,104,width,56,sea)
+            box(0,105,width,2,.cyan)
+            for i in 0..<38 {
+                let d = Double(i)
+                let x = rx(37*d+5*sin(time*2+d))
+                box(x,114+21*sin(d*7)+12,18,1,.cyan)
+                box(x+15,145+3*cos(time+d),12,2,.white)
+            }
+            box(home-72,139,145,5,ink)
+            box(home-64,144,122,6,ink)
+            box(home-56,150,106,2,.red)
+            box(home-70,138,140,2,.gray)
+            box(home-29,109,3,14,ink)
+            box(home-34,113,13,3,.white)
+            box(home-37,117,18,6,ink)
+            box(home-35,118,12,2,.cyan)
+            if game.pilot {
+                box(rx(376),141,18,3,.yellow)
+            }
+            for h in game.hangars where h.hp > 0 {
+                let x = rx(h.x)
+                box(x-21,136,42,4,ink)
+                box(x-17,140,34,4,ink)
+                box(x-13,144,26,2,.red)
+                box(x-19,135,38,2,.orange)
+                box(x-7,126,14,9,.gray)
+                box(x-8,125,16,3,.orange)
+                box(x-5,129,9,2,ink)
+                box(x,115,2,10,ink)
+                box(x+2,116,7,4,.orange)
+                if h.kind == 1 {
+                    box(x-16,130,4,6,.black)
+                }
+            }
+            for tank in game.tanks {
+                let x = rx(tank)
+                box(x-11,137,22,4,.pink)
+                box(x-8,141,16,3,ink)
+                box(x-4,132,9,5,.white)
+                box(x-15,143,6,1,.cyan)
+            }
+        }
+        for center in game.clouds {
+            let x = rx(center)
+            box(x-53,0,106,35,ink)
+            box(x-48,32,96,10,ink)
+            box(x-39,39,78,6,ink)
+            box(x-53,34,106,2,.purple)
+            for offset in [-36.0,0.0,36.0] {
+                let u = x+offset
+                let bolt = sin(time*5+offset) > 0 ? Color.yellow : Color.cyan
+                box(u-4,22,6,9,bolt)
+                box(u-7,30,12,4,bolt)
+                box(u,34,4,7,bolt)
+                box(u-3,40,4,8,bolt)
+            }
+        }
+        if game.moon {
+            for i in 0..<54 {
+                let d = Double(i)
+                box(width*(0.5+0.49*sin(d*23)),50+47*cos(d*19),1,1,.white)
+            }
+            let earth = width*0.75
+            box(earth-13,15,26,28,.blue)
+            box(earth-16,20,32,18,.blue)
+            box(earth-11,19,14,7,.green)
+            box(earth-4,26,8,10,.green)
+            box(earth+5,31,9,5,.green)
+            box(earth-9,15,18,3,.white)
+            for r in game.rivals where r.hp > 0 {
+                let x = rx(r.p.x), y = r.p.y
+                box(x-7,y-10,14,9,.cyan)
+                box(x-5,y-8,10,7,.green)
+                box(x-3,y-6,2,3,.black)
+                box(x+2,y-6,2,3,.black)
+                box(x-13,y-1,26,4,.purple)
+                box(x-9,y+3,18,3,.gray)
+                box(x-5,y+6,10,2,.cyan)
+                for light in [-9.0,0.0,9.0] {
+                    box(x+light-1,y,3,2,sin(time*8+light) > 0 ? .yellow : .white)
+                }
+            }
         }
     }
 
