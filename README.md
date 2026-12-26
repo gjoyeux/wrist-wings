@@ -6,9 +6,9 @@ A pocket-sized, retro biplane arcade game inspired by the premise of Sopwith (19
 
 ## Gameplay
 
-**v0.10 — Sea, storm and space**
+**v0.11 — Storm clouds and lunar rings**
 
-Launch from a carrier in Coral Sea and clear the orange fleet. In Thunder Pass, fly below the electric clouds. Finish with Moon Rush, a 30-second bonus with five alien saucers worth 100 points each. No lives are at risk on the Moon.
+Launch from a carrier in Coral Sea and clear the orange fleet. In Thunder Pass, weave around small electric clouds at different heights. Finish with Moon Rush, a 30-second bonus with five alien saucers worth 100 points each. Fly through five gold rings in either direction for 50 points each. Misses cost nothing. No lives are at risk on the Moon.
 
 **v0.9 — Endless rounds**
 

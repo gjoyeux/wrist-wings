@@ -120,7 +120,8 @@ struct FlightGame {
     var weather: ArcadeWeather { ArcadeWeather.at(level: level, elapsed: elapsed) }
     var levelName: String { Level.all[level].name }
     var moon: Bool { level == 5 }
-    var clouds: [Double] { level == 4 ? [325,595,875] : [] }
+    var clouds: [V2] { level == 4 ? [V2(x:325,y:36),V2(x:595,y:57),V2(x:875,y:45)] : [] }
+    var rings: [V2] = []
     var bonusTime: Int { max(0,Int(ceil(30-elapsed))) }
     var remaining: Int { moon ? rivals.filter { $0.hp > 0 }.count : hangars.filter { $0.hp > 0 }.count }
     func ground(_ x: Double) -> Double { Level.all[level].ground(x) }
@@ -130,6 +131,7 @@ struct FlightGame {
     }
     static func wrap(_ angle: Double) -> Double { atan2(sin(angle), cos(angle)) }
     mutating private func loadLevel() {
+        rings = moon ? [V2(x:195,y:76),V2(x:340,y:46),V2(x:515,y:92),V2(x:695,y:56),V2(x:895,y:79)] : []
         crate = !moon; pilot = !moon; salute = 0
         elapsed = 0; airCooldown = 0; sparks.removeAll(); baseHP = 3; raid = nil; raidTimer = [16.0,14.0,12.0][min(level,2)] * delayScale; lossReason = nil
         let current = Level.all[level]
@@ -272,6 +274,7 @@ struct FlightGame {
         guard parked || phase == .flying, delta.isFinite, crownDegrees.isFinite else { return }
         let dt = min(max(delta, 0), 0.05)
         elapsed += dt; airCooldown -= dt; cooldown -= dt; bombCooldown -= dt; immunity -= dt
+        let from = p
         if parked {
             advancePit(dt)
         } else {
@@ -297,10 +300,20 @@ struct FlightGame {
             salute = max(0,salute-dt)
             if crate && distance(p,V2(x:260,y:crateY)) <= 17 { crate = false; guided += 2 }
             if pilot && abs(p.x-385) <= 18 && ground(385)-p.y <= 32 { pilot = false; score += 100 }
-            if p.y <= 48 && immunity <= 0 && clouds.contains(where: { abs($0-p.x) <= 53 }) {
+            if moon && p.x != from.x {
+                for i in rings.indices {
+                    let t = (rings[i].x-from.x)/(p.x-from.x)
+                    if t > 0 && t <= 1 && abs(from.y+t*(p.y-from.y)-rings[i].y) <= 13 {
+                        rings.remove(at:i)
+                        score += 50
+                        break
+                    }
+                }
+            }
+            if immunity <= 0, let cloud = clouds.first(where: { hypot((p.x-$0.x)/29,(p.y-$0.y)/13) <= 1 }) {
                 damage()
                 guard phase == .flying else { return }
-                p.y = 58
+                p.y = max(16,cloud.y + (p.y < cloud.y ? -19 : 19))
             }
             fuel = max(0, fuel-dt)
             if p.y >= ground(p.x)-5 {
@@ -413,7 +426,7 @@ struct FlightGame {
         }
         shots.removeAll { $0.life <= 0 || $0.p.x < -5 || $0.p.x > Self.worldWidth+5 || $0.p.y < -20 }
         for i in sparks.indices { sparks[i].life -= dt }; sparks.removeAll { $0.life <= 0 }
-        if remaining == 0 || (moon && elapsed >= 30-1e-8) { phase = level+1 == Level.all.count ? .won : .cleared }
+        if (remaining == 0 && rings.isEmpty) || (moon && elapsed >= 30-1e-8) { phase = level+1 == Level.all.count ? .won : .cleared }
     }
     private func distance(_ a: V2, _ b: V2) -> Double { hypot(a.x-b.x, a.y-b.y) }
 }

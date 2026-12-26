@@ -17,6 +17,8 @@ test('all levels clear, preserve score/lives and win',()=>{
    assert.equal(g.remaining,5);assert.ok(!g.land());g.immunity=0;assert.ok(!g.damage());
    g.step(.01,0);
    for(const r of g.rivals){g.shots=[{...bomb(r.p.x),p:{...r.p}}];g.step(.001,0)}
+   assert.equal(g.phase,'flying');
+   for(const r of [...g.rings]){g.p={x:r.x-1,y:r.y};g.heading=0;g.step(.05,0)}
   }
   const n=g.hangars.length;assert.equal(g.level,i);
   for(const h of g.hangars){while(h.hp>0){g.shots=[bomb(h.x)];g.step(1/30,0)}}
@@ -24,9 +26,9 @@ test('all levels clear, preserve score/lives and win',()=>{
   const score=g.score;assert.ok(score>=n*100);assert.equal(g.lives,3);
   if(g.phase==='cleared'){g.launch();assert.equal(g.phase,'flying');assert.equal(g.score,score);assert.equal(g.bombs,8)}
  }
- assert.equal(g.score,2800);
- g.lives=2;g.guided=1;g.rankStart=2600;g.launch();
- assert.deepEqual([g.phase,g.round,g.level,g.score,g.lives,g.rank,g.guided,g.remaining],['flying',2,0,2800,2,'PILOT',1,3]);
+ assert.equal(g.score,3050);
+ g.lives=2;g.guided=1;g.rankStart=2850;g.launch();
+ assert.deepEqual([g.phase,g.round,g.level,g.score,g.lives,g.rank,g.guided,g.remaining],['flying',2,0,3050,2,'PILOT',1,3]);
  assert.ok(Math.abs(g.raidTimer-14.72)<1e-8);
  g.round=6;g.phase='won';g.launch();
  assert.equal(g.round,7);assert.equal(g.raidTimer,9.6);
@@ -126,7 +128,7 @@ test('play all missions at 30 Hz using only launch, pitch, fire and bomb inputs'
  }
  assert.equal(g.phase,'won');
  assert.equal(g.lives,3);
- assert.equal(g.score,2990); // Five missions and four saucers
+ assert.equal(g.score,3090); // Five missions and four saucers and two rings
  assert.equal(g.health,3);
 });
 
@@ -279,11 +281,29 @@ test('carrier service, electric ceiling and lunar timeout',()=>{
  const g=new FlightGame();g.level=2;g.phase='cleared';g.launch();
  assert.equal(g.levelName,'Coral Sea');assert.ok(g.land());g.launch();
  g.phase='cleared';g.launch();g.immunity=0;g.heading=0;g.p={x:325,y:50};
- g.step(.01,0);assert.equal(g.health,3);g.p.y=46;g.step(.01,0);
- assert.equal(g.health,2);assert.equal(g.p.y,58);
+ g.step(.01,0);assert.equal(g.health,3);g.p.y=38;g.step(.01,0);
+ assert.equal(g.health,2);assert.equal(g.p.y,55);
  g.phase='cleared';g.launch();assert.equal(g.bonusTime,30);
  for(let i=0;i<600;i++)g.step(.05,0);
  assert.equal(g.phase,'won');assert.equal(g.lives,3);assert.equal(g.remaining,5);
  assert.equal(g.baseHP,3);assert.equal(g.shots.length,0);
  g.launch();assert.equal(g.round,2);assert.equal(g.level,0);
+});
+
+test('ring misses, reverse passes and cloud clearance',()=>{
+ const g=new FlightGame();g.level=3;g.phase='cleared';g.launch();g.immunity=0;
+ for(const c of g.clouds){
+  for(const offset of [-16,16]){
+   g.p={x:c.x,y:c.y+offset};g.heading=0;g.step(.01,0);
+   assert.equal(g.health,3);
+  }
+ }
+ g.phase='cleared';g.launch();
+ const cross=(side,offset)=>{
+  g.p={x:195-side,y:76+offset};g.heading=side>0?0:Math.PI;
+  g.step(.05,0);
+ };
+ cross(1,16);assert.equal(g.score,0);
+ cross(-1,0);assert.equal(g.score,50);
+ cross(1,0);assert.equal(g.score,50);assert.equal(g.rings.length,4);
 });

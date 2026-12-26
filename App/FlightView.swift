@@ -45,7 +45,7 @@ struct FlightView: View {
                                         .frame(width: geo.size.width * CGFloat(game.fuel / 100))
                                 }
                             }.frame(width: 42, height: 5)
-                            Text(game.moon ? "UFO " + String(game.bonusTime) + "s" : game.rank + " " + (game.level == 4 ? "STORM" : game.weather.name))
+                            Text(game.moon ? "◎" + String(5-game.rings.count) + "/5 " + String(game.bonusTime) + "s" : game.rank + " " + (game.level == 4 ? "STORM" : game.weather.name))
                                 .font(.system(size: 8, weight: .bold, design: .monospaced))
                                 .foregroundStyle(game.weather.name == "CLEAR" ? .white : amber)
                             if game.tankWarning || game.raid != nil {
@@ -192,8 +192,8 @@ struct FlightView: View {
                 Text("Faster raids and fire")
             } else if game.phase == .cleared {
                 Text(Level.all[game.level+1].name)
-                if game.level == 3 { Text("Fly below the clouds") }
-                if game.level == 4 { Text("30s • Hit UFOs • No risk") }
+                if game.level == 3 { Text("Dodge the clouds") }
+                if game.level == 4 { Text("30s • Rings + UFOs") }
                 Text("\(game.score) points")
             } else {
                 Text("\(game.score) points\nBest: \(record)")

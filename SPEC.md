@@ -1,6 +1,6 @@
 # Wrist Wings — cross-platform game specification
 
-**Version:** 0.10.0 · **Status:** implemented prototype; watchOS device validation pending.
+**Version:** 0.11.0 · **Status:** implemented prototype; watchOS device validation pending.
 
 ## Goals and non-goals
 
@@ -8,11 +8,11 @@ A self-contained, portrait-friendly side-view arcade game inspired by Sopwith's 
 
 ## Extended campaign
 
-Launch from a carrier in Coral Sea and clear the orange fleet. In Thunder Pass, fly below the electric clouds. Finish with Moon Rush, a 30-second bonus with five alien saucers worth 100 points each. No lives are at risk on the Moon.
+Launch from a carrier in Coral Sea and clear the orange fleet. In Thunder Pass, weave around small electric clouds at different heights. Finish with Moon Rush, a 30-second bonus with five alien saucers worth 100 points each. Fly through five gold rings in either direction for 50 points each. Misses cost nothing. No lives are at risk on the Moon.
 
 - Coral Sea uses a level waterline at y=142. The carrier supports the normal pit stop. Ships at 355, 515, 680, 845 and 1020 replace buildings. The moving threat is a pink boat with tank timing. The rescue pilot waits on a raft.
-- Thunder Pass has five objectives at 330, 490, 655, 820 and 990. Three permanent cloud banks centered at 325, 595 and 875 damage the plane at y ≤ 48 within 53 horizontal units. Push it down to y=58 after a hit. Lightning pulses are decorative. Both new missions use rain cycles and base raid delays of 12 and 14 seconds.
-- Moon Rush replaces ground targets with five moving UFOs. No damage, raids, enemy fire, pit stops, pickups or wind. Ground contact bounces. The active timer ends at 30 seconds or the last saucer hit, whichever comes first. WON then offers the next round even if saucers remain. Use remaining saucers as the objective count and show seconds in the weather slot.
+- Thunder Pass has five objectives at 330, 490, 655, 820 and 990. Cloud centers are (325,36), (595,57) and (875,45). Damage occurs inside an ellipse with radii 29 and 13. Move the plane 19 units from the center on the nearer vertical side after a hit, respecting the ceiling. Lightning pulses are decorative. Both new missions use rain cycles and base raid delays of 12 and 14 seconds.
+- Moon Rush replaces ground targets with five moving UFOs. No damage, raids, enemy fire, pit stops, supply drops or wind. Ground contact bounces. The active timer ends at 30 seconds or when all five rings and all five UFOs are cleared, whichever comes first. Rings at (195,76), (340,46), (515,92), (695,56) and (895,79) disappear once the plane center crosses their x coordinate in either direction within 13 vertical units. Each pays once per bonus. WON then offers the next round even if saucers remain. Use remaining saucers as the objective count and show seconds in the weather slot.
 
 ## Endless rounds
 

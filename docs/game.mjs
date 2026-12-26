@@ -54,13 +54,15 @@ export class FlightGame{
  get rank(){const n=this.score-this.rankStart;return n>=600?'LEGEND':n>=300?'ACE':n>=100?'PILOT':'CADET'}
  get crateY(){return Math.min(this.ground(260)-8,18+7*this.elapsed)}
  constructor(){this.level=0;this.lives=3;this.score=0;this.phase='ready';this.loadLevel()}
- loadLevel(){this.crate=this.pilot=!this.moon;this.salute=0;this.airCooldown=0;this.elapsed=0;this.sparks=[];this.baseHP=3;this.raid=null;this.raidTimer=[16,14,12][Math.min(2,this.level)]*this.delayScale;this.lossReason=null;this.hangars=LEVELS[this.level].targets.map(([x,hp,kind],i)=>({x,hp,kind,cooldown:1.5+i*.48}));this.tanks=[];this.tankTimer=3;this.tankCountdown=6;this.service=0;
+ loadLevel(){
+  this.rings=this.moon?[{x:195,y:76},{x:340,y:46},{x:515,y:92},{x:695,y:56},{x:895,y:79}]:[];
+  this.crate=this.pilot=!this.moon;this.salute=0;this.airCooldown=0;this.elapsed=0;this.sparks=[];this.baseHP=3;this.raid=null;this.raidTimer=[16,14,12][Math.min(2,this.level)]*this.delayScale;this.lossReason=null;this.hangars=LEVELS[this.level].targets.map(([x,hp,kind],i)=>({x,hp,kind,cooldown:1.5+i*.48}));this.tanks=[];this.tankTimer=3;this.tankCountdown=6;this.service=0;
   this.rivals=this.hangars.filter(h=>!h.kind).slice(0,LEVELS[this.level].rivals)
    .map(h=>({home:h.x,p:{x:h.x,y:this.ground(h.x)-8},phase:0,hp:1}));
   if(this.moon)this.rivals=[240,425,605,790,975].map(home=>({home,p:{x:home,y:70},phase:1,hp:1}));
   this.resetPlane()}
  get moon(){return this.level===5}
- get clouds(){return this.level===4?[325,595,875]:[]}
+ get clouds(){return this.level===4?[{x:325,y:36},{x:595,y:57},{x:875,y:45}]:[]}
  get bonusTime(){return Math.max(0,Math.ceil(30-this.elapsed))}
  get weather(){return weatherAt(this.level,this.elapsed)}
  get tankWarning(){return this.tanks[0]===RUNWAY+90&&this.tankCountdown<=6}
@@ -149,6 +151,7 @@ export class FlightGame{
   const parked=this.phase==='servicing';
   if((!parked&&this.phase!=='flying')||!Number.isFinite(delta)||!Number.isFinite(crownDegrees))return;
   const dt=clamp(delta,0,.05);this.elapsed+=dt;this.airCooldown-=dt;this.cooldown-=dt;this.bombCooldown-=dt;this.immunity-=dt;
+  const from={...this.p};
   if(parked)this.advancePit(dt);
   else{
    if(this.turnSide){
@@ -171,9 +174,17 @@ export class FlightGame{
    this.salute=Math.max(0,this.salute-dt);
    if(this.crate&&distance(this.p,{x:260,y:this.crateY})<=17){this.crate=false;this.guided+=2}
    if(this.pilot&&Math.abs(this.p.x-385)<=18&&this.ground(385)-this.p.y<=32){this.pilot=false;this.score+=100}
-   if(this.p.y<=48&&this.clouds.some(x=>Math.abs(x-this.p.x)<=53)&&this.damage()){
+   if(this.moon&&this.p.x!==from.x){
+    const i=this.rings.findIndex(r=>{
+     const t=(r.x-from.x)/(this.p.x-from.x);
+     return t>0&&t<=1&&Math.abs(from.y+t*(this.p.y-from.y)-r.y)<=13;
+    });
+    if(i>=0){this.rings.splice(i,1);this.score+=50}
+   }
+   const cloud=this.clouds.find(c=>Math.hypot((this.p.x-c.x)/29,(this.p.y-c.y)/13)<=1);
+   if(cloud&&this.damage()){
     if(this.phase!=='flying')return;
-    this.p.y=58;
+    this.p.y=Math.max(16,cloud.y+(this.p.y<cloud.y?-19:19));
    }
    this.fuel=Math.max(0,this.fuel-dt);
    if(this.p.y>=this.ground(this.p.x)-5){if(Math.abs(this.p.x-RUNWAY)<52&&Math.abs(Math.sin(this.heading))<.6&&this.land())return;this.damage();if(this.phase!=='flying')return;this.p.y=this.ground(this.p.x)-15;this.heading=Math.cos(this.heading)>=0?-.45:Math.PI+.45}if(this.fuel<=0){this.crash();return}
@@ -231,6 +242,6 @@ export class FlightGame{
     if(s.p.y>=this.ground(s.p.x))s.life=0}
   }
   this.shots=this.shots.filter(s=>s.life>0&&s.p.x>=-5&&s.p.x<=WORLD+5&&s.p.y>=-20);for(const s of this.sparks)s.life-=dt;this.sparks=this.sparks.filter(s=>s.life>0);
-  if(!this.remaining||(this.moon&&this.elapsed>=30-1e-8))this.phase=this.level+1===LEVELS.length?'won':'cleared';
+  if((!this.remaining&&!this.rings.length)||(this.moon&&this.elapsed>=30-1e-8))this.phase=this.level+1===LEVELS.length?'won':'cleared';
  }
 }

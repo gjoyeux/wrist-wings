@@ -1,4 +1,4 @@
-import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=0100';
+import {Pitch,FlightGame,WORLD,RUNWAY,LEVELS,uprightFlip} from './game.mjs?v=0110';
 let game=new FlightGame(), pitch=new Pitch(), last=performance.now(), best=0;
 try{best=Number(localStorage.getItem('wrist-wings-best'))||0}catch{}
 const $=id=>document.getElementById(id);
@@ -237,20 +237,40 @@ function render(){
                 rect(x-15,143,6,1,'#79efff')
             }
         }
-        for(const center of game.clouds) {
-            const x = rx(center)
-            rect(x-53,0,106,35,ink)
-            rect(x-48,32,96,10,ink)
-            rect(x-39,39,78,6,ink)
-            rect(x-53,34,106,2,'#9053ce')
-            for(const offset of [-36.0,0.0,36.0]) {
-                const u = x+offset
-                const bolt = Math.sin(time*5+offset) > 0 ? '#ffda54' : '#79efff'
-                rect(u-4,22,6,9,bolt)
-                rect(u-7,30,12,4,bolt)
-                rect(u,34,4,7,bolt)
-                rect(u-3,40,4,8,bolt)
+        for(const cloud of game.clouds) {
+            const x = rx(cloud.x), y = cloud.y
+            const glow = Math.sin(time*4+cloud.x) > 0.65 ? 'white' : '#a8c6ff'
+            rect(x-28,y-3,56,8,ink)
+            rect(x-23,y-7,46,16,ink)
+            rect(x-16,y-10,32,21,ink)
+            rect(x-9,y-14,17,5,ink)
+            rect(x-6,y-13,12,3,glow)
+            rect(x-12,y-10,21,4,'#7965a8')
+            rect(x-22,y-7,12,4,'#7965a8')
+            rect(x+10,y-9,9,5,'#7965a8')
+            rect(x+17,y-5,8,3,'#7965a8')
+            rect(x-26,y-3,6,2,glow)
+            rect(x-18,y+6,10,2,'#7965a8')
+            rect(x+6,y+7,10,2,'#7965a8')
+            rect(x,y-5,5,4,'#ffe651')
+            rect(x-3,y-1,5,4,'#ffe651')
+            rect(x-5,y+3,10,3,glow)
+            rect(x,y+6,3,4,'#ffe651')
+            rect(x-3,y+10,4,4,'#ffe651')
+        }
+        for(const ring of game.rings) {
+            const x = rx(ring.x), y = ring.y
+            for(const side of [-1.0,1.0]) {
+                rect(x+side*9-2,y-9,4,18,'#ff901c')
+                rect(x+side*9-1,y-8,2,16,'#ffe651')
+                rect(x+side*7-2,y-14,4,6,'#ffe651')
+                rect(x+side*7-2,y+8,4,6,'#ff901c')
+                rect(x-6,y+side*15-2,12,4,'#ff901c')
+                rect(x-4,y+side*15-1,8,2,'#ffe651')
             }
+            const glint = y+7*Math.sin(time*4+ring.x)
+            rect(x-12,glint,7,1,'white')
+            rect(x-9,glint-3,1,7,'white')
         }
         if(game.moon){
             for(let i=0;i<54;i++) {
@@ -366,7 +386,7 @@ function render(){
   const pit=game.phase==='servicing';
   $('raidAlert').hidden=!(game.raidWarning||game.tankWarning)||(!pit&&game.phase!=='flying');
   $('raidAlert').textContent=game.tankWarning?'TANK · '+Math.ceil(game.tankCountdown)+' s'+(game.raidWarning?' + RAID':''):'⚠ AIRFIELD UNDER THREAT';
-  $('rank').textContent=game.rank;
+  $('rank').textContent=game.moon?'◎'+(5-game.rings.length)+'/5':game.rank;
   const low=game.fuel<15&&game.phase==='flying';
   if(low||game.phase==='crashing')$('weatherText').textContent=game.fuel<=0?'EMPTY':low?'LOW FUEL':'CRASH';
   $('weatherText').style.color=low&&Math.sin(game.elapsed*8)>0?'#ff5366':'';
@@ -382,7 +402,7 @@ function render(){
   }else if(!flying){
     $('panelKicker').textContent=game.phase==='won'?'ROUND '+game.round+' COMPLETE':game.phase==='cleared'?'MISSION COMPLETE':game.phase==='lost'?'MISSION FAILED':'FLIGHT READY';
     $('panelTitle').textContent=game.phase==='won'?'Victory!':game.phase==='cleared'?'Next: '+LEVELS[game.level+1].name:game.phase==='lost'?(game.lossReason==='base'?'Airfield lost':'Game over'):game.levelName;
-    $('panelText').textContent=game.phase==='ready'?'Clear orange objectives. Tap the sky to turn back and land at the green base.':game.phase==='won'?'Green Valley · Faster raids and fire':game.phase==='cleared'&&game.level===4?'30s · Hit UFOs · No risk':game.phase==='cleared'&&game.level===3?'Stay below electric clouds':game.score+' points · Best '+best;
+    $('panelText').textContent=game.phase==='ready'?'Clear orange objectives. Tap the sky to turn back and land at the green base.':game.phase==='won'?'Green Valley · Faster raids and fire':game.phase==='cleared'&&game.level===4?'30s · Rings +50 · UFOs +100':game.phase==='cleared'&&game.level===3?'Dodge the electric clouds':game.score+' points · Best '+best;
     $('launch').textContent=game.phase==='ready'?'TAKE OFF ↗':game.phase==='cleared'?'NEXT MISSION ↗':game.phase==='won'?'ROUND '+(game.round+1)+' ↗':'RETRY ↗'
   }
 }

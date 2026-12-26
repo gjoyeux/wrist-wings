@@ -256,20 +256,40 @@ struct FlightCanvas: View {
                 box(x-15,143,6,1,.cyan)
             }
         }
-        for center in game.clouds {
-            let x = rx(center)
-            box(x-53,0,106,35,ink)
-            box(x-48,32,96,10,ink)
-            box(x-39,39,78,6,ink)
-            box(x-53,34,106,2,.purple)
-            for offset in [-36.0,0.0,36.0] {
-                let u = x+offset
-                let bolt = sin(time*5+offset) > 0 ? Color.yellow : Color.cyan
-                box(u-4,22,6,9,bolt)
-                box(u-7,30,12,4,bolt)
-                box(u,34,4,7,bolt)
-                box(u-3,40,4,8,bolt)
+        for cloud in game.clouds {
+            let x = rx(cloud.x), y = cloud.y
+            let glow = sin(time*4+cloud.x) > 0.65 ? Color.white : Color.cyan
+            box(x-28,y-3,56,8,ink)
+            box(x-23,y-7,46,16,ink)
+            box(x-16,y-10,32,21,ink)
+            box(x-9,y-14,17,5,ink)
+            box(x-6,y-13,12,3,glow)
+            box(x-12,y-10,21,4,.purple)
+            box(x-22,y-7,12,4,.purple)
+            box(x+10,y-9,9,5,.purple)
+            box(x+17,y-5,8,3,.purple)
+            box(x-26,y-3,6,2,glow)
+            box(x-18,y+6,10,2,.purple)
+            box(x+6,y+7,10,2,.purple)
+            box(x,y-5,5,4,.yellow)
+            box(x-3,y-1,5,4,.yellow)
+            box(x-5,y+3,10,3,glow)
+            box(x,y+6,3,4,.yellow)
+            box(x-3,y+10,4,4,.yellow)
+        }
+        for ring in game.rings {
+            let x = rx(ring.x), y = ring.y
+            for side in [-1.0,1.0] {
+                box(x+side*9-2,y-9,4,18,.orange)
+                box(x+side*9-1,y-8,2,16,.yellow)
+                box(x+side*7-2,y-14,4,6,.yellow)
+                box(x+side*7-2,y+8,4,6,.orange)
+                box(x-6,y+side*15-2,12,4,.orange)
+                box(x-4,y+side*15-1,8,2,.yellow)
             }
+            let glint = y+7*sin(time*4+ring.x)
+            box(x-12,glint,7,1,.white)
+            box(x-9,glint-3,1,7,.white)
         }
         if game.moon {
             for i in 0..<54 {

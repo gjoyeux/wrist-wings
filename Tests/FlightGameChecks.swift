@@ -79,6 +79,13 @@ struct FlightGameChecks {
             precondition(g.level == level)
             if g.moon {
                 precondition(g.remaining == 5 && !g.canLand)
+                var reverse = g
+                reverse.p = V2(x:194,y:92); reverse.heading = 0
+                reverse.step(0.05,crownDegrees:0)
+                precondition(reverse.rings.count == 5)
+                reverse.p = V2(x:196,y:76); reverse.heading = .pi
+                reverse.step(0.05,crownDegrees:180)
+                precondition(reverse.rings.count == 4 && reverse.score == g.score+50)
                 var timeout = g
                 for _ in 0..<600 { timeout.step(0.05,crownDegrees:0) }
                 precondition(timeout.phase == .won && timeout.lives == 3 && timeout.remaining == 5)
@@ -88,12 +95,18 @@ struct FlightGameChecks {
                     g.shots = [Shot(id:501,p:pos,v:V2(x:0,y:0),life:1,bomb:true)]
                     g.step(0.001,crownDegrees:0)
                 }
+                precondition(g.phase == .flying)
+                for ring in g.rings {
+                    g.p = V2(x:ring.x-1,y:ring.y); g.heading = 0
+                    g.step(0.05,crownDegrees:0)
+                }
+                precondition(g.rings.isEmpty)
             }
             if level == 4 {
                 var storm = g
-                storm.p = V2(x:325,y:46); storm.immunity = 0
+                storm.p = V2(x:325,y:38); storm.immunity = 0
                 storm.step(0.01,crownDegrees:0)
-                precondition(storm.health == 2 && storm.p.y == 58)
+                precondition(storm.health == 2 && storm.p.y == 55)
             }
             for i in g.hangars.indices {
                 while g.hangars[i].hp > 0 {
@@ -109,10 +122,10 @@ struct FlightGameChecks {
                 precondition(g.phase == .flying && g.score == oldScore && g.bombs == 8)
             } else { precondition(g.phase == .won) }
         }
-        precondition(g.score == 2800)
-        g.lives = 2; g.guided = 1; g.rankStart = 2600; g.launch()
+        precondition(g.score == 3050)
+        g.lives = 2; g.guided = 1; g.rankStart = 2850; g.launch()
         precondition(g.phase == .flying && g.level == 0 && g.roundNumber == 2 && g.remaining == 3)
-        precondition(g.score == 2800 && g.rank == "PILOT" && g.lives == 2 && g.guided == 1)
+        precondition(g.score == 3050 && g.rank == "PILOT" && g.lives == 2 && g.guided == 1)
         precondition(abs(g.raidTimer-14.72) < 1e-8)
         g.roundNumber = 6; g.phase = .won; g.launch()
         precondition(g.roundNumber == 7 && abs(g.raidTimer-9.6) < 1e-8)
