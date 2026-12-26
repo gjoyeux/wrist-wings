@@ -101,6 +101,8 @@ xcrun swiftc App/FlightGame.swift Tests/FlightGameChecks.swift -o /tmp/wrist-win
 xcodebuild -project WristWings.xcodeproj -scheme WristWings -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
+Version 0.9.0 (commit `764dd69`) passed 25 JavaScript tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/52008187849). The published browser build was verified to enter the second campaign round with 1,375 points, three lives and Legend rank. Watch simulator runtime, touch comfort, Crown feel, haptics and physical Series 10 validation remain pending.
+
 Version 0.8.0 (commit `eed023d`) passed 25 JavaScript tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51906165634). The published browser build was checked in the 42 mm preview for the crate bonus and completed all three missions in the 46 mm preview with 1,375 points and three lives. Watch simulator runtime, Crown feel, haptics and physical Series 10 validation remain pending.
 
 Version 0.7.0 (commit `9e2e92a`) passed 24 JavaScript tests and the project structure check in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/51856130535). The published web campaign was completed with 1,375 points and three lives. The watchOS job was cancelled before any steps were recorded; neither the updated Swift core checks nor the v0.7 unsigned simulator build has been verified by this run. The previous v0.6 native build succeeded. Simulator runtime and physical Series 10 validation remain pending.
