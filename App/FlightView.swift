@@ -34,29 +34,7 @@ struct FlightView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 9))
                 .overlay(alignment: .top) {
                     if game.phase == .flying || game.phase == .servicing {
-                        HStack(spacing: 5) {
-                            Text(game.fuel < 15 ? "LOW!" : "FUEL")
-                                .foregroundStyle(game.fuel < 15 && sin(game.elapsed*8) > 0 ? Color.red : Color.white)
-                                .font(.system(size: 8, weight: .bold, design: .monospaced))
-                            GeometryReader { geo in
-                                ZStack(alignment: .leading) {
-                                    Capsule().fill(.black.opacity(0.7))
-                                    Capsule().fill(game.fuel < 15 ? Color.red : green)
-                                        .frame(width: geo.size.width * CGFloat(game.fuel / 100))
-                                }
-                            }.frame(width: 42, height: 5)
-                            Text(game.moon ? "◎" + String(5-game.rings.count) + "/5 " + String(game.bonusTime) + "s" : game.rank + " " + (game.level == 4 ? "STORM" : game.weather.name))
-                                .font(.system(size: 8, weight: .bold, design: .monospaced))
-                                .foregroundStyle(game.weather.name == "CLEAR" ? .white : amber)
-                            if game.tankWarning || game.raid != nil {
-                                Text(game.tankWarning ? "TANK " + String(Int(ceil(game.tankCountdown))) : "RAID!").foregroundStyle(.pink)
-                                    .font(.system(size: 9, weight: .heavy, design: .monospaced))
-                            } else if game.canLand {
-                                Text("BASE").foregroundStyle(green)
-                                    .font(.system(size: 9, weight: .heavy, design: .monospaced))
-                            }
-                        }.padding(4).background(.black.opacity(0.7), in: Capsule())
-                         .padding(3)
+                        instruments
                     }
                 }
                 .overlay {
@@ -150,6 +128,40 @@ struct FlightView: View {
             else if game.remaining < oldRemaining { WKInterfaceDevice.current().play(.click) }
             if oldPhase == .flying && game.phase != .flying { crown = 0 }
         }
+    }
+
+    private var instrumentLabel: String {
+        if game.moon {
+            return "◎\(5 - game.rings.count)/5 \(game.bonusTime)s"
+        }
+        let weather = game.level == 4 ? "STORM" : game.weather.name
+        return "\(game.rank) \(weather)"
+    }
+
+    private var instruments: some View {
+        HStack(spacing: 5) {
+            Text(game.fuel < 15 ? "LOW!" : "FUEL")
+                .foregroundStyle(game.fuel < 15 && sin(game.elapsed*8) > 0 ? Color.red : Color.white)
+                .font(.system(size: 8, weight: .bold, design: .monospaced))
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.black.opacity(0.7))
+                    Capsule().fill(game.fuel < 15 ? Color.red : green)
+                        .frame(width: geo.size.width * CGFloat(game.fuel / 100))
+                }
+            }.frame(width: 42, height: 5)
+            Text(instrumentLabel)
+                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                .foregroundStyle(game.weather.name == "CLEAR" ? .white : amber)
+            if game.tankWarning || game.raid != nil {
+                Text(game.tankWarning ? "TANK " + String(Int(ceil(game.tankCountdown))) : "RAID!").foregroundStyle(.pink)
+                    .font(.system(size: 9, weight: .heavy, design: .monospaced))
+            } else if game.canLand {
+                Text("BASE").foregroundStyle(green)
+                    .font(.system(size: 9, weight: .heavy, design: .monospaced))
+            }
+        }.padding(4).background(.black.opacity(0.7), in: Capsule())
+         .padding(3)
     }
 
     private func healthMeter(_ title: String, value: Int, tint: Color) -> some View {
