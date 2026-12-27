@@ -96,6 +96,13 @@ See [SPEC.md](SPEC.md) for the platform-neutral gameplay contract and acceptance
 
 ### Series 10 simulator smoke test
 
+[Run 52100788294](https://github.com/gjoyeux/wrist-wings/actions/runs/52100788294) passed the 27 web tests, project structure check, Swift core checks, unsigned build and launch checks on a 42 mm Series 10 simulator with watchOS 26.2. Both screenshots measured 374 × 446 pixels.
+
+- [Corrected launch](Tests/Evidence/0.11-42mm-ready.png) shows three complete help lines, unobstructed PLANE and BASE meters and the full TAKE OFF button.
+- [In-flight check](Tests/Evidence/0.11-42mm-flight.png) shows all four controls in one row. The test copy took off automatically. Touch, Crown and physical hardware behavior remain unverified.
+
+#### Before the compact layout change
+
 [Run 52099740835](https://github.com/gjoyeux/wrist-wings/actions/runs/52099740835) passed all 27 web tests, the structure check, Swift core checks and the unsigned build. The native app launched on a 42 mm Series 10 simulator running watchOS 26.2. Both captures are 374 × 446 pixels.
 
 - [Normal launch](Tests/Evidence/0.11-ready.png) shows TAKE OFF. Both help blocks truncate with ellipses and the panel crowds the bottom of the health labels.
