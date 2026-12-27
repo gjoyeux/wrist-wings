@@ -15,6 +15,10 @@ struct FlightView: View {
     private let green = Color(red: 0.53, green: 0.97, blue: 0.72)
     private let amber = Color(red: 1, green: 0.78, blue: 0.33)
 
+    private var compactReady: Bool {
+        game.phase == .ready && WKInterfaceDevice.current().screenBounds.width == 187
+    }
+
     var body: some View {
         VStack(spacing: 3) {
             HStack(spacing: 4) {
@@ -38,7 +42,11 @@ struct FlightView: View {
                     }
                 }
                 .overlay {
-                    if game.phase != .servicing && game.phase != .flying && game.phase != .crashing { statusPanel }
+                    if compactReady {
+                        readyPanel42
+                    } else if game.phase != .servicing && game.phase != .flying && game.phase != .crashing {
+                        statusPanel
+                    }
                 }
                 .accessibilityLabel("Flight area, \(game.remaining) targets")
                 .focusable()
@@ -95,7 +103,7 @@ struct FlightView: View {
                     } label: {
                         Text(game.phase == .ready ? "TAKE OFF" : game.phase == .cleared ? "NEXT" : game.phase == .won ? "ROUND \(game.roundNumber+1)" : "RETRY")
                             .font(.system(size: 14, weight: .heavy, design: .monospaced))
-                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .frame(maxWidth: .infinity, minHeight: compactReady ? 22 : 34)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(green)
@@ -189,6 +197,23 @@ struct FlightView: View {
         .foregroundStyle(tint)
         .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: 8))
         .accessibilityLabel("\(title), \(value)")
+    }
+
+    private var readyPanel42: some View {
+        VStack(spacing: 1) {
+            Text(game.levelName.uppercased())
+                .font(.system(size: 14, weight: .heavy, design: .monospaced))
+                .foregroundStyle(green)
+            Text("Crown ↑↓ · Tap sky to turn")
+            Text("Protect your airfield")
+            Text("Land to repair and refuel")
+        }
+        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+        .lineLimit(1)
+        .minimumScaleFactor(0.9)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 3)
+        .background(.black.opacity(0.88), in: RoundedRectangle(cornerRadius: 10))
     }
 
     private var statusPanel: some View {

@@ -43,7 +43,51 @@ capture() {
     xcrun simctl launch "$device" "$bundle"
     sleep 5
     xcrun simctl io "$device" screenshot "$out/$scene.png"
-    sips -g pixelWidth -g pixelHeight "$out/$scene.png"
+    local dimensions
+    dimensions=$(sips -g pixelWidth -g pixelHeight "$out/$scene.png")
+    echo "$dimensions"
+    grep -Eq 'pixelWidth: 374
+    xcrun simctl terminate "$device" "$bundle"
+}
+# First run the unmodified app built by the standard project check.
+capture "$1" ready
+
+# Only the disposable copy enters flight automatically. No tap is simulated.
+cp -R App WristWings.xcodeproj "$work/"
+python3 - "$work/App/FlightView.swift" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+source = p.read_text()
+marker = ".onAppear { crownFocus = true; lastTick = Date() }"
+assert source.count(marker) == 1
+p.write_text(source.replace(marker, ".onAppear { game.launch(); crownFocus = true; lastTick = Date() }"))
+PY
+xcodebuild -quiet -project "$work/WristWings.xcodeproj" -scheme WristWings -configuration Debug \
+    -sdk watchsimulator -destination "id=$device" -derivedDataPath "$work/derived" CODE_SIGNING_ALLOWED=NO build
+capture "$work/derived/Build/Products/Debug-watchsimulator/WristWings.app" flight
+ <<< "$dimensions"
+    grep -Eq 'pixelHeight: 446
+    xcrun simctl terminate "$device" "$bundle"
+}
+# First run the unmodified app built by the standard project check.
+capture "$1" ready
+
+# Only the disposable copy enters flight automatically. No tap is simulated.
+cp -R App WristWings.xcodeproj "$work/"
+python3 - "$work/App/FlightView.swift" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+source = p.read_text()
+marker = ".onAppear { crownFocus = true; lastTick = Date() }"
+assert source.count(marker) == 1
+p.write_text(source.replace(marker, ".onAppear { game.launch(); crownFocus = true; lastTick = Date() }"))
+PY
+xcodebuild -quiet -project "$work/WristWings.xcodeproj" -scheme WristWings -configuration Debug \
+    -sdk watchsimulator -destination "id=$device" -derivedDataPath "$work/derived" CODE_SIGNING_ALLOWED=NO build
+capture "$work/derived/Build/Products/Debug-watchsimulator/WristWings.app" flight
+ <<< "$dimensions"
     xcrun simctl terminate "$device" "$bundle"
 }
 # First run the unmodified app built by the standard project check.

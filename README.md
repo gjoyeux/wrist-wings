@@ -103,7 +103,7 @@ See [SPEC.md](SPEC.md) for the platform-neutral gameplay contract and acceptance
 
 No taps or Crown movements were injected. Single-tap ammo use, steering after TURN, LAND and GO, haptics and physical watch behavior remain unverified.
 
-Manual runs of Cross-platform checks and main commits marked `[watch-smoke]` request one 42 mm Series 10 simulator session on the public macOS runner. The optional step has a ten-minute limit. Inspect the `watch-series-10-42mm` artifact within 14 days. Check that `ready.png` shows the normal launch screen and `flight.png` shows FIRE, BOMB, TURN and LAND without clipping. The second build uses a temporary copy that invokes `game.launch()` on appearance. Screenshots alone cannot verify tap counts, Crown response, haptics or service controls.
+Manual runs of Cross-platform checks and main commits marked `[watch-smoke]` request one 42 mm Series 10 simulator session on the public macOS runner. The optional step has a ten-minute limit. Inspect the `watch-series-10-42mm` artifact within 14 days. The script checks both images are 374 × 446. Inspect `ready.png` for three complete instruction lines, unobstructed PLANE and BASE meters and a visible TAKE OFF button. Inspect `flight.png` for FIRE, BOMB, TURN and LAND without clipping. Only the 187-point-wide READY layout uses the compact panel. The second build uses a temporary copy that invokes `game.launch()` on appearance. Screenshots alone cannot verify tap counts, Crown response, haptics or service controls.
 
 GitHub Actions runs the web checks and attempts an unsigned watchOS simulator build on standard hosted runners while the repository is public. Device testing still requires an Apple Watch.
 
