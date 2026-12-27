@@ -96,6 +96,13 @@ See [SPEC.md](SPEC.md) for the platform-neutral gameplay contract and acceptance
 
 ### Series 10 simulator smoke test
 
+[Run 52099740835](https://github.com/gjoyeux/wrist-wings/actions/runs/52099740835) passed all 27 web tests, the structure check, Swift core checks and the unsigned build. The native app launched on a 42 mm Series 10 simulator running watchOS 26.2. Both captures are 374 × 446 pixels.
+
+- [Normal launch](Tests/Evidence/0.11-ready.png) shows TAKE OFF. Both help blocks truncate with ellipses and the panel crowds the bottom of the health labels.
+- [Automatic takeoff in the test copy](Tests/Evidence/0.11-flight.png) shows FIRE 50, BOMB 8, TURN and dimmed LAND in one row without clipping.
+
+No taps or Crown movements were injected. Single-tap ammo use, steering after TURN, LAND and GO, haptics and physical watch behavior remain unverified.
+
 Manual runs of Cross-platform checks and main commits marked `[watch-smoke]` request one 42 mm Series 10 simulator session on the public macOS runner. The optional step has a ten-minute limit. Inspect the `watch-series-10-42mm` artifact within 14 days. Check that `ready.png` shows the normal launch screen and `flight.png` shows FIRE, BOMB, TURN and LAND without clipping. The second build uses a temporary copy that invokes `game.launch()` on appearance. Screenshots alone cannot verify tap counts, Crown response, haptics or service controls.
 
 GitHub Actions runs the web checks and attempts an unsigned watchOS simulator build on standard hosted runners while the repository is public. Device testing still requires an Apple Watch.
@@ -111,7 +118,7 @@ xcodebuild -project WristWings.xcodeproj -scheme WristWings -sdk watchsimulator 
 
 Version 0.11.0 (commit `64d5637`) passed 27 web tests, the project structure check and Swift core checks in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/52016039757). The unsigned watchOS simulator build failed because Swift could not type-check `FlightView.body` in time.
 
-Commit `59727dd` extracts the instrument overlay and its typed label from `FlightView.body` without changing gameplay or layout. The [corrective run](https://github.com/gjoyeux/wrist-wings/actions/runs/52020906469) passed the web and structure checks. Both watchOS attempts were cancelled before any steps ran. The [next public run](https://github.com/gjoyeux/wrist-wings/actions/runs/52024489894) on `df6123e` used the same app code and passed all 27 web tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation. Simulator runtime and physical Series 10 testing remain pending.
+Commit `59727dd` extracts the instrument overlay and its typed label from `FlightView.body` without changing gameplay or layout. The [corrective run](https://github.com/gjoyeux/wrist-wings/actions/runs/52020906469) passed the web and structure checks. Both watchOS attempts were cancelled before any steps ran. The [next public run](https://github.com/gjoyeux/wrist-wings/actions/runs/52024489894) on `df6123e` used the same app code and passed all 27 web tests, project structure checks, Swift core checks and unsigned watchOS simulator compilation. The separate simulator smoke test above covers launch and layout. Physical Series 10 testing remains pending.
 
 Version 0.10.0 (commit `b20c090d`) passed 26 web tests, the project structure check, Swift core checks and unsigned watchOS simulator compilation in [GitHub Actions](https://github.com/gjoyeux/wrist-wings/actions/runs/52014028123).
 
