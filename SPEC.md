@@ -83,6 +83,10 @@ Minimum acceptance: take-off works, steering changes the heading without resetti
 
 ## Verification matrix
 
+### Series 10 simulator smoke test
+
+Manual runs of Cross-platform checks and main commits marked `[watch-smoke]` request one 42 mm Series 10 simulator session on the public macOS runner. The optional step has a ten-minute limit. Inspect the `watch-series-10-42mm` artifact within 14 days. Check that `ready.png` shows the normal launch screen and `flight.png` shows FIRE, BOMB, TURN and LAND without clipping. The second build uses a temporary copy that invokes `game.launch()` on appearance. Screenshots alone cannot verify tap counts, Crown response, haptics or service controls.
+
 | Requirement | Swift harness | JS tests | Real hardware |
 |---|---|---|---|
 | Launch, steer, reload | Passed in CI | Passed in CI | Pending |

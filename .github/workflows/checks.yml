@@ -31,4 +31,15 @@ jobs:
           xcrun swiftc App/FlightGame.swift Tests/FlightGameChecks.swift -o /tmp/wrist-wings-checks
           /tmp/wrist-wings-checks
       - name: Compile watchOS application without signing
-        run: xcodebuild -project WristWings.xcodeproj -scheme WristWings -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -project WristWings.xcodeproj -scheme WristWings -sdk watchsimulator -destination 'generic/platform=watchOS Simulator' -configuration Debug -derivedDataPath "$RUNNER_TEMP/WingsBuild" CODE_SIGNING_ALLOWED=NO build
+      - name: Launch on Series 10 42 mm and capture both states
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[watch-smoke]'))
+        timeout-minutes: 10
+        run: bash Tests/watch-smoke.sh "$RUNNER_TEMP/WingsBuild/Build/Products/Debug-watchsimulator/WristWings.app"
+      - uses: actions/upload-artifact@v4
+        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[watch-smoke]')))
+        with:
+          name: watch-series-10-42mm
+          path: watch-captures/*.png
+          if-no-files-found: warn
+          retention-days: 14
